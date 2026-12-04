@@ -1,0 +1,37 @@
+/* ===== Update 152: Politur der Oberfläche (nur Darstellung, keine Spielwerte) ===== */
+@keyframes scrIn{from{opacity:0}to{opacity:1}}
+@keyframes kyrIn{from{opacity:0;transform:rotate(-6deg) translateX(-48px)}to{opacity:1;transform:rotate(-6deg) translateX(0)}}
+@keyframes subIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes glowBtn{0%,100%{box-shadow:5px 5px 0 var(--schwarz),0 0 0 rgba(242,194,48,0)}50%{box-shadow:5px 5px 0 var(--schwarz),0 0 18px rgba(242,194,48,.35)}}
+@keyframes hpPulse{0%,100%{filter:drop-shadow(0 0 2px rgba(210,28,18,.5))}50%{filter:drop-shadow(0 0 9px rgba(255,60,40,.95))}}
+@keyframes hurtRing{0%,100%{opacity:.0}50%{opacity:.22}}
+.scr{animation:scrIn .32s ease-out both;scrollbar-width:thin;scrollbar-color:var(--rot) rgba(0,0,0,.45)}
+.scr::-webkit-scrollbar{width:8px}.scr::-webkit-scrollbar-thumb{background:var(--rot);border:2px solid var(--schwarz)}.scr::-webkit-scrollbar-track{background:rgba(0,0,0,.45)}
+#title .kyr{animation:kyrIn .9s cubic-bezier(.2,1.1,.3,1) both}
+#title h1{animation:subIn .7s .15s ease-out both}
+#title .sub,#title .row{animation:subIn .7s .3s ease-out both}
+#title .modes .big{animation:subIn .7s .4s ease-out both,glowBtn 3.6s 1.4s ease-in-out infinite}
+@media (hover:hover){
+  .scr button{transition:transform .12s,filter .12s}
+  .scr button:not(:disabled):hover{filter:brightness(1.2);transform:translateY(-1px)}
+  .scr button:not(:disabled):active{transform:translateY(1px) scale(.99)}
+}
+.chap,.opt,.cc,.slot{transition:filter .15s,transform .15s}
+#cross{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgba(0,0,0,.6))}
+#hp{transition:box-shadow .2s}
+body.lowhp #stat{animation:hpPulse .85s ease-in-out infinite}
+body.lowhp #hud:before{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 24px rgba(160,10,6,.55);animation:hurtRing .85s ease-in-out infinite}
+#wx{z-index:0;mix-blend-mode:normal}
+#msg,#tick,#ban,#secs span{backdrop-filter:blur(2px)}
+#toast{box-shadow:0 6px 24px rgba(0,0,0,.55)}
+/* ===== Einsatz-Regisseur: Markierungen und Entscheidungsfenster ===== */
+#dirMk{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.dm{position:absolute;transform:translate(-50%,-100%);font-family:var(--disp);font-weight:700;font-size:11px;letter-spacing:.06em;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 2px #000;padding:2px 6px;background:rgba(20,17,15,.55);border:1px solid currentColor}
+.dm span{font-size:10px;margin-right:2px}.dm.off{opacity:.85}.dm.off.l{transform:translate(0,-100%)}.dm.off.r{transform:translate(-100%,-100%)}
+#dirDec{display:none;position:absolute;left:50%;bottom:19%;transform:translateX(-50%);width:min(92vw,640px);background:rgba(20,17,15,.94);border:3px solid var(--gold);padding:10px 12px 12px;pointer-events:auto;box-shadow:6px 6px 0 rgba(0,0,0,.55);z-index:5}
+#dirDec.on{display:block;animation:subIn .35s ease-out both}
+#dirDec h3{margin:0 0 4px;color:var(--gold)} #dirDec p{margin:0 0 8px;max-width:none;line-height:1.3;font-size:14px}
+#dirDec .dbt{display:grid;grid-template-columns:1fr 1fr;gap:8px} #dirDec button{font-size:11.5px;padding:10px 10px;text-align:left;line-height:1.3;background:var(--schwarz);border:3px solid var(--papier);color:var(--papier)}
+#dirDec button:first-child{background:var(--rot);border-color:var(--gold);color:#fff}
+#dirDec b{display:block;height:4px;margin-top:8px;background:rgba(255,255,255,.12)} #dirDec b i{display:block;height:100%;width:100%;background:var(--gold)}
+@media (max-width:640px){#dirDec{bottom:30%}#dirDec .dbt{grid-template-columns:1fr}}

@@ -1,0 +1,65 @@
+/* ===== Gefechtstasten v2: eine Layoutregel fuer HUD und Vorschau; Groesse, Abstand und Position wachsen gemeinsam ===== */
+:root{--anth:#211C19;--elf:#F2E3C5;--rost:#AA2C22;--mes:#C7A66B;--k:1;--ts:1;--to:1}
+.pad{--k:1.32}
+@media (max-height:380px){:root{--k:.93}.pad{--k:1}}
+body{--s:calc(var(--k)*var(--ts))}
+#hud .tb,.pv .tb{position:absolute;display:none;flex-direction:column;align-items:center;justify-content:center;gap:calc(1px*var(--s));box-sizing:border-box;width:calc(var(--bw,50px)*var(--s));height:calc(var(--bh,var(--bw,50px))*var(--s));min-width:44px;min-height:44px;padding:0;font-family:var(--disp);font-weight:700;font-size:calc(8.8px*var(--s));letter-spacing:.03em;line-height:1.05;text-align:center;background:rgba(33,28,25,.84);color:var(--elf);border:1.5px solid rgba(242,227,197,.55);border-radius:50%;box-shadow:inset 0 0 0 1px rgba(242,227,197,.14),0 2px 6px rgba(0,0,0,.55);text-shadow:0 1px 2px #000,0 0 3px rgba(0,0,0,.8);opacity:var(--to);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer;transition:background .08s,border-color .08s}
+.touch #hud .tb,.pv .tb{display:flex}
+#hud .tb svg,.pv .tb svg{width:calc(21px*var(--s));height:calc(21px*var(--s));stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+#hud .tb .l,.pv .tb .l{pointer-events:none;white-space:nowrap}
+#hud .tb:active,#hud .tb.dn,.pv .tb.dn{background:#4a2a24;border-color:var(--elf)}
+#hud .tb.on{border-color:var(--mes);box-shadow:inset 0 0 0 2px var(--mes),0 0 8px rgba(199,166,107,.55),0 2px 6px rgba(0,0,0,.55);color:var(--mes);opacity:1}
+#hud .tb.run{background:var(--mes);border-color:var(--elf);color:#211C19;text-shadow:none;opacity:1}
+#hud .tb.cd,#hud .tb.off{opacity:calc(var(--to)*.5);border-style:dashed}
+#hud .tb:focus-visible{outline:3px solid var(--mes);outline-offset:2px}
+#hud .tb .bd{position:absolute;right:-3px;top:-3px;min-width:calc(18px*var(--s));height:calc(18px*var(--s));border-radius:10px;background:var(--rost);color:var(--elf);border:1.5px solid var(--elf);font-size:calc(10px*var(--s));line-height:calc(15px*var(--s));text-shadow:none;pointer-events:none;box-sizing:border-box;padding:0 3px}
+/* Layout (rechts: Daumenbogen; alle Masse in Basispixeln, Faktor --s) */
+.tb.b-fire{--bw:76px;right:calc(14px*var(--s));bottom:calc(14px*var(--s));background:radial-gradient(circle at 50% 36%,#d4382a,#8c1c14);border-color:#ffd9c8;font-size:calc(11px*var(--s));opacity:1}
+.tb.b-fire svg{width:calc(28px*var(--s));height:calc(28px*var(--s))}
+.tb.b-fire.dn,#hud .tb.b-fire:active{background:radial-gradient(circle at 50% 36%,#8c1c14,#5a0f0a)}
+.tb.b-jump{--bw:52px;right:calc(27px*var(--s));bottom:calc(100px*var(--s));border-radius:28%}
+.tb.b-duck{--bw:48px;right:calc(102px*var(--s));bottom:calc(10px*var(--s));border-radius:28%}
+.tb.b-ads{--bw:54px;right:calc(100px*var(--s));bottom:calc(68px*var(--s));color:var(--mes);border-color:rgba(199,166,107,.8)}
+.tb.b-rel{--bw:50px;right:calc(102px*var(--s));bottom:calc(132px*var(--s));overflow:visible}
+.tb.b-nade{--bw:48px;right:calc(170px*var(--s));bottom:calc(12px*var(--s))}
+.tb.b-stab{--bw:48px;right:calc(170px*var(--s));bottom:calc(70px*var(--s))}
+#hud .tb.b-rel::after{content:'';position:absolute;inset:-4px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--mes) calc(var(--p,0)*360deg),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));opacity:var(--pv,0)}
+#hud .tb.b-nade::after{content:'';position:absolute;inset:-4px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--mes) calc(var(--p,0)*360deg),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));opacity:var(--pv,0)}
+/* Waffenanzeige: antippbar am Handy, immer sichtbar (auch Maus und Tastatur) */
+#hud .tb.b-wpn{--bw:104px;--bh:52px;right:calc(168px*var(--s));bottom:calc(128px*var(--s));display:flex;border-radius:10px;align-items:flex-start;padding:0 9px;gap:2px;font-size:calc(11px*var(--s));opacity:1}
+.b-wpn #wname,.b-wpn .wn{font-size:calc(9px*var(--s));color:#cdbf9f;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:none;margin:0}
+.b-wpn .am,.b-wpn #ammo{font-size:calc(13px*var(--s));margin:0;color:var(--elf);white-space:nowrap}
+.b-wpn #ammo.empty{color:#ff8a78}
+.pv .b-wpn .wn{font-size:calc(9px*var(--s));color:#cdbf9f;font-weight:500;text-shadow:none}.b-wpn svg{position:absolute;right:6px;top:6px;width:calc(15px*var(--s));height:calc(15px*var(--s));opacity:.7}
+body:not(.touch) #hud .tb.b-wpn{cursor:default}
+/* links */
+#hud .tb.b-more{--bw:48px;left:calc(12px*var(--s));top:calc(84px*var(--s));border-radius:10px}
+#hud .tb.b-ord{--bw:126px;--bh:48px;left:calc(72px*var(--s));top:calc(84px*var(--s));border-radius:10px;flex-direction:row;gap:calc(6px*var(--s));font-size:calc(10px*var(--s))}
+#hud .tb.b-sp{--bw:56px;left:calc(176px*var(--s));bottom:calc(22px*var(--s))}
+#more{position:absolute;left:calc(12px*var(--s));top:calc(138px*var(--s));display:none;grid-template-columns:repeat(2,calc(118px*var(--s)));gap:calc(8px*var(--s));z-index:6}
+#more.open{display:grid}
+@media (max-height:420px){#more{grid-template-columns:repeat(3,calc(112px*var(--s)))}}
+#hud #more .tb,#hud #more #hmB button{position:static;width:auto;height:calc(46px*var(--s));min-height:44px;border-radius:10px;flex-direction:row;gap:calc(6px*var(--s));justify-content:flex-start;padding:0 10px;display:flex;font-size:calc(10px*var(--s))}
+#more #hmB{display:contents} body:not(.hmOn) #hmB{display:none}
+#more #hmB button{align-items:center;background:rgba(33,28,25,.88);color:var(--elf);border:1.5px solid rgba(242,227,197,.55);font-family:var(--disp);font-weight:700;letter-spacing:.05em;pointer-events:auto;position:relative;text-align:left}
+/* Kontexttaste: gemeinsam fuer Benutzen und Sprechen, seitlich vom Fadenkreuz */
+#hud #useB,#hud #talkB{right:calc(50% + 70px*var(--s));top:calc(50% + 4px*var(--s));margin:0;--bw:124px;--bh:48px;padding:0 14px;border-radius:10px;flex-direction:row;gap:calc(7px*var(--s));background:var(--mes);color:#211C19;border-color:#211C19;text-shadow:none;opacity:1;font-size:calc(11px*var(--s))}
+#hud #useB .l,#hud #talkB .l{font-size:calc(11.5px*var(--s))}
+#hud #pBtn{min-height:44px;min-width:76px}
+.pv{position:relative;margin-left:auto;width:calc(280px*var(--s));height:calc(196px*var(--s));border:1.5px dashed rgba(242,227,197,.4);border-radius:8px;background:rgba(0,0,0,.35)}
+/* Statusleiste: Safe Area nur einmal (im #hud) */
+.touch #keys{display:none}
+#stat{left:12px!important;bottom:8px!important}
+#keys{right:12px!important;bottom:10px!important}
+#stick{border-radius:50%;border:2.5px solid rgba(242,227,197,.55);background:rgba(33,28,25,.35)}
+#knob{border-radius:50%;background:rgba(199,166,107,.9);border:2px solid var(--elf)}
+#tut{position:absolute;left:50%;top:18%;transform:translateX(-50%);max-width:min(420px,70vw);background:rgba(33,28,25,.92);border:1.5px solid var(--mes);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--elf);display:none;z-index:7;text-align:center;pointer-events:auto}
+#tut button{margin-top:6px;font-size:11px;padding:7px 12px;border-radius:6px;border-width:1.5px;background:transparent}
+/* Einstellungen */
+#cfg h3{font-family:var(--disp);font-size:13px;letter-spacing:.08em;color:var(--mes);margin:10px 0 4px}
+#cfg .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+#cfg button.sel{background:var(--rost);border-color:var(--mes);color:#fff}#cfg button{border-width:2px;border-radius:6px;border-color:rgba(242,227,197,.6);min-height:46px}
+.mode{display:flex!important;flex-direction:column;gap:3px;flex:1 1 220px;min-height:84px;border-radius:8px!important;align-items:flex-start}
+.mode b{font-family:var(--disp);font-size:15px;letter-spacing:.06em}.mode small{font-size:11.5px;font-weight:500;opacity:.9;line-height:1.25}
+.mode svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#title .sec button{font-size:11px;padding:10px 12px;border-width:2px;border-radius:6px;min-height:44px}

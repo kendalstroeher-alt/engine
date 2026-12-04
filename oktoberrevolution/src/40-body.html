@@ -1,0 +1,110 @@
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="toast"></div><div id="rot" class="ask"><div class="ph"></div><b>BITTE DREHEN</b><p>Kampf und Strategiekarte sind fürs Querformat gebaut.</p><button id="rotX">TROTZDEM HOCHKANT SPIELEN</button></div>
+<div id="title" class="scr">
+  <div class="wedge"></div>
+  <div class="kyr">ОКТЯБРЬ</div>
+  <h1>OKTOBER&shy;REVOLUTION</h1>
+  <p class="sub"><b style="color:var(--gold);letter-spacing:.18em">DEFINITIVE EDITION</b> · Das Banner · 1917 bis 1945 · Revolution, Bürgerkrieg, Deutschland und der Große Vaterländische Krieg</p>
+  <div class="row modes"><button id="bStart" type="button" class="big mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 5h13l-3 4 3 4H5"/></svg><b>KAMPAGNE</b><small>Revolution, Bürgerkrieg, Großer Vaterländischer Krieg: Missionen mit Sternen und Ausrüstung.</small></button><button id="bOpen" type="button" class="big mode" style="background:var(--gold);color:var(--schwarz)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><b>FREIE WELT</b><small>Offene Landschaft ohne Zeitdruck: Dörfer, Aufträge, Feldpost, Funde und dein eigener Weg.</small></button><button id="bConq" type="button" class="big mode" style="background:var(--dunkelrot);color:var(--gold);border-color:var(--gold)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l6-12 4 7 3-5 5 10z"/></svg><b>EROBERUNG</b><small>Strategiekarte 1941–1945: Regionen wählen, Monate führen, Fronten halten.</small></button></div>
+  <div class="row sec"><button id="bWard" type="button">AUSRÜSTUNG</button><button id="bArch" type="button">ARCHIV</button><button id="bSave" type="button">SPIELSTAND</button><button id="bCfg" type="button">EINSTELLUNGEN</button><button id="bCred" type="button">ABSPANN</button></div>
+  <p id="svT" class="sub" style="color:var(--gold);font-size:18px">Spielstand gespeichert auf diesem Gerät</p>
+  <p class="sub hint" style="color:var(--grau)">Am besten im Querformat. Tasten am Rechner: WASD, Maus, R, G, F, E, Q, X, T, M, N.</p>
+</div>
+
+<div id="strat" class="scr" style="display:none;padding:var(--st) var(--sr) var(--sb) var(--sl);gap:0;overflow:hidden">
+  <canvas id="sMap" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none"></canvas>
+  <div id="sTop"><b id="sDate"></b><span id="sRes"></span><span style="flex:1"></span><button id="sStav">★ STAVKA</button><button id="sEnd" class="big" style="padding:8px 12px">MONAT ▶</button><button id="sNew">NEU</button><button id="sBack">ZURÜCK</button></div>
+  <div id="sP"></div><div id="sQ" style="display:none"></div>
+</div>
+<div id="camp" class="scr dim" style="display:none">
+  <h2>FELDZUG</h2><div class="cgrid"><button id="cT1" class="cc c1"><i>☭</i><b>REVOLUTION UND BÜRGERKRIEG</b><small>1917–1920</small><span class="pr"></span></button><button id="cT2" class="cc c2"><i>★</i><b>GROSSER VATERLÄNDISCHER KRIEG</b><small>1941–1945</small><span class="pr"></span></button><button id="cT3" class="cc c3"><i>⚑</i><b>DEUTSCHLAND</b><small>1919–1923</small><span class="pr"></span></button><button id="cT6" class="cc c6"><i>⚒</i><b>ROTE RUHRARMEE</b><small>März 1920 · Glück auf!</small><span class="pr"></span></button><button id="cK" class="cc c6" style="border-color:#d8a020"><i>✦</i><b>KUBA · 1956–1959</b><small>Fidel, Che und die Sierra</small><span class="pr"></span></button><button id="cN" class="cc c6" style="border-color:#7fa0c8"><i>✚</i><b>KOREA · 1950–1953</b><small>Vom 38. Breitengrad bis Panmunjom</small><span class="pr"></span></button><button id="cQ" class="cc c6" style="border-color:#c8a040"><i>☀</i><b>KURDISTAN · 1923–1929</b><small>Reiter, Dörfer und Pässe</small><span class="pr"></span></button></div><h3 class="ch3">STRATEGIE</h3><div class="cgrid"><button id="cT4" class="cc cs"><i>⌖</i><b>EROBERUNG</b><small>Strategiekarte 1941–1945</small><span>Von Moskau bis Berlin</span></button><button id="cT5" class="cc cs"><i>⌖</i><b>BÜRGERKRIEG</b><small>Strategiekarte 1918–1920</small><span>Von Kasan bis zur Krim</span></button></div><p id="rank"></p>
+  <div id="chaps"></div>
+  <div class="row"><button id="campBack">ZURÜCK</button></div>
+</div>
+
+<div id="story" class="scr dim" style="display:none;justify-content:center">
+  <div class="stBox"><canvas id="stC" width="120" height="144"></canvas><div><small id="stR"></small><h2 id="stN"></h2><p id="stT"></p><div class="row"><button id="stNext" class="big">WEITER ▶</button><button id="stSkip">ÜBERSPRINGEN</button><span id="stP" style="align-self:center;opacity:.6"></span></div></div></div>
+</div>
+<div id="brief" class="scr dim" style="display:none">
+  <h2 id="bT"></h2><p id="bD" style="color:var(--gold)"></p>
+  <p id="bX"></p><p id="bN" class="note"></p><p id="bB" style="color:var(--gold)"></p>
+  <h3 id="bQ"></h3><div id="bO" class="row"></div>
+  <h3>Bewaffnung</h3><div id="bL" class="row"></div>
+  <div class="row"><button id="bGo" class="big">IN DIE SCHLACHT</button><button id="briefBack">ZURÜCK</button></div>
+</div>
+
+<div id="arch" class="scr dim" style="display:none">
+  <h2>ARCHIV</h2><div id="archX"></div>
+  <div class="row"><button id="archBack">ZURÜCK</button></div>
+</div>
+
+<div id="result" class="scr dim" style="display:none">
+  <h1 id="rT"></h1><p id="rX"></p>
+  <div id="rS"></div><div id="rF"></div>
+  <p id="rEnd" class="note" style="display:none">Die Krim ist genommen, der Feldzug zu Ende. Das Banner hat drei Jahre und viele Namen getragen. Lies im Archiv, was dieser Krieg das Land gekostet hat.</p>
+  <div class="row"><button id="rNext" class="big">WEITER</button><button id="rAgain">NOCH EINMAL</button></div>
+</div>
+
+<div id="hud" style="display:none"><div id="barks"></div><div id="epic"><div class="band"></div><div class="stripe"></div><b id="epB"></b><span id="epS"></span></div>
+  <div id="hurt"></div><div id="cross"></div><div id="hit"></div><div id="dmg"><i></i></div><div id="kill"></div><div id="obj"></div>
+  <div id="top"><div><div id="tick"></div><div id="ban"></div></div><div id="secs"></div><button id="pBtn" type="button" aria-label="Pause">❚❚ PAUSE</button></div>
+  <canvas id="map" width="96" height="96"></canvas>
+  <div id="msg"></div><div id="wanted"></div>
+  <div id="card"><div id="cardN"></div><div id="cardT"></div><div id="cardD"></div></div>
+  <div id="stat"><div id="hp"><div id="hpB"></div></div><div id="stm"><div id="stB"></div></div></div>
+  <div id="keys">R laden · G Granate · F Bajonett · E Geschütz · Q Waffe<br>X Befehl · T Agitation · M Internationale · N Radio · C ducken · V Wodka (Freie Welt)</div>
+  <div id="stick"><div id="knob"></div></div><div id="tut"><span id="tutT"></span><br><button type="button" id="tutX">ÜBERSPRINGEN</button></div>
+  <button type="button" class="tb b-fire" id="fireB" data-k="fire" aria-label="Feuer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 2.5v4.5M12 17v4.5M2.5 12H7M17 12h4.5M5.3 5.3l3 3M15.7 15.7l3 3M18.7 5.3l-3 3M8.3 15.7l-3 3"/></svg><span class="l">FEUER</span></button>
+  <button type="button" class="tb b-jump" id="jumpB" data-k="jump" aria-label="Springen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5L12 5l6.5 6.5"/></svg><span class="l">SPRINGEN</span></button>
+  <button type="button" class="tb b-nade" id="nadeB" data-k="nade" aria-label="Granate werfen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14.5" r="6"/><path d="M10 8.5V5h4v3.5M14 5l3.5-2"/></svg><span class="l">GRANATE</span><i class="bd" id="nadeN">3</i></button>
+  <button type="button" class="tb b-duck" id="duckB" data-k="crouch" aria-label="Ducken" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13M5.5 11.5L12 18l6.5-6.5M5 21.5h14"/></svg><span class="l">DUCKEN</span></button>
+  <button type="button" class="tb b-ads" id="adsB" data-k="ads" aria-label="Zielen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6"/></svg><span class="l">ZIEL</span></button>
+  <button type="button" class="tb b-rel" id="relB" data-k="reload" aria-label="Nachladen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 3.5v5h-5"/></svg><span class="l">LADEN</span></button>
+  <button type="button" class="tb b-stab" id="stabB" data-k="stab" aria-label="Bajonett"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L18 6M14 6h4v4M4 20l-1.2 2 2-1.2"/></svg><span class="l">STICH</span></button>
+  <button type="button" class="tb b-sp" id="spB" data-k="sprintT" aria-label="Sprint umschalten" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg><span class="l">SPRINT</span></button>
+  <button type="button" class="tb b-more" id="moreB" aria-label="Mehr: Radio, Agitation, Lied, Wodka, Feldpost, Buch" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button type="button" class="tb b-ord" id="ordB" data-k="order" aria-label="Truppbefehl wechseln"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21.5V3.5M6 4.5h12l-3 4 3 4H6"/></svg><span class="l">FOLGEN</span></button>
+  <div id="more"><button type="button" class="tb" id="raB" data-k="radio" aria-label="Radio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8.5" width="18" height="11.5" rx="2"/><path d="M8 8.5l9-5.5M7.5 14h5M16 14h1"/></svg><span class="l">RADIO</span></button>
+    <button type="button" class="tb" id="agB" data-k="agit" aria-label="Agitation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.5l8.5 5V5L7.5 10z"/><path d="M19 9a4 4 0 0 1 0 6"/></svg><span class="l">AGIT</span></button>
+    <button type="button" class="tb" id="inB" data-k="inter" aria-label="Lied anstimmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.8" cy="18" r="2.4"/><circle cx="16.8" cy="16" r="2.4"/></svg><span class="l">LIED</span></button>
+    <button type="button" class="tb" style="display:none" id="vodB" data-k="vodka" aria-label="Wodka trinken"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.5h4V6l2 3v12.5H8V9l2-3z"/><path d="M8 14h8"/></svg><span class="l">WODKA</span></button></div>
+  <button type="button" class="tb b-wpn" id="wpn" data-k="sw" aria-label="Waffe wechseln"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13.5h13l3-3h4M7 13.5v5h3.5v-5M15 10.5v3"/></svg><div id="wname"></div><div id="ammo"></div></button>
+  <button type="button" class="tb b-use" style="display:none" id="useB" data-k="use" aria-label="Interaktion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V6a1.6 1.6 0 0 1 3.2 0v5m0-1V4.6a1.6 1.6 0 0 1 3.2 0V11m0-1.4a1.6 1.6 0 0 1 3.2 0v5.4a6.5 6.5 0 0 1-6.5 6.5h-.7a6.5 6.5 0 0 1-5.2-2.6L3.6 15.6a1.6 1.6 0 0 1 2.4-2L8 15"/></svg><span class="l"></span></button>
+</div>
+
+<div id="shop" class="scr dim" style="display:none">
+  <h2 id="shT"></h2><p id="shR" style="color:var(--gold)"></p><p id="shX"></p>
+  <div id="shL" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="row"><button id="shBack" class="big">ZURÜCK INS SPIEL</button></div>
+</div>
+
+<div id="ward" class="scr" style="display:none">
+  <h2>AUSRÜSTUNG</h2><div class="row"><button id="wTk" class="lw">KLEIDUNG</button><button id="wTw" class="lw">WAFFEN</button></div><p id="wR" style="color:var(--gold)"></p>
+  <div id="wL" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="row"><button id="wBack" class="big">ZURÜCK</button></div>
+</div>
+
+<div id="saves" class="scr dim" style="display:none">
+  <h2>SPIELSTAND</h2><p id="svSt" style="color:var(--gold)"></p>
+  <div id="svL" style="display:flex;flex-direction:column;gap:8px"></div>
+  <div class="row"><button id="svNow" class="big">JETZT SPEICHERN</button><button id="svCopy">SICHERUNGSCODE KOPIEREN</button><button id="svLoad">CODE LADEN</button></div>
+  <label for="svCode" style="color:var(--grau)">Sicherungscode, zum Übertragen auf ein anderes Gerät</label><textarea id="svCode" rows="3" style="width:100%;font-family:var(--text);font-size:16px;background:var(--schwarz);color:var(--papier);border:3px solid var(--grau);-webkit-user-select:text;user-select:text"></textarea>
+  <p id="svMsg" style="color:var(--gold)"></p>
+  <div class="row"><button id="svBack">ZURÜCK</button></div>
+</div>
+
+<div id="cfg" class="scr dim" style="display:none">
+  <h2>EINSTELLUNGEN</h2>
+  <h3>VORSCHAU DER TASTEN</h3><div class="pv" id="cfgPv" aria-hidden="true"></div>
+  <div id="cfgRows"></div>
+  <h3>SPIEL</h3><div class="g" id="cfgG"><button id="bSnd" type="button">TON: AN</button><button id="bSens" type="button">UMSEHEN: 1.0x</button><button id="bGfx" type="button">GRAFIK: SCHÖN</button><button id="bAim" type="button">ZIELHILFE: NORMAL</button></div>
+  <div class="row"><button id="cfgReset" type="button">STANDARD WIEDERHERSTELLEN</button><button id="cfgTut" type="button">STEUERUNGSHILFE WIEDERHOLEN</button><button id="cfgBack" type="button" class="big">ZURÜCK</button></div>
+</div>
+
+<div id="pause" class="scr dim" style="display:none;justify-content:center">
+  <h2>PAUSE</h2><div class="row"><button id="pCont" type="button" class="big">▶ WEITERSPIELEN</button><button id="pSave" type="button">SPEICHERN</button><button id="pCfg" type="button">EINSTELLUNGEN</button><button id="pQuit" type="button">◀ ZUM HAUPTMENÜ</button></div><div class="row"><button id="pAim" type="button">ZIELHILFE: NORMAL</button></div><p id="pMsg" style="color:var(--gold)"></p>
+  <h3>Radio</h3><div id="pRadio" class="row"></div>
+</div>
