@@ -56,7 +56,8 @@ export default async ({ page, h }) => {
   const c1 = await ev(() => G.state.cam.x);
   await swipe({ x: 300, y: 420 }, { x: 80, y: 425 }, { steps: 12 }); await h.sleep(400);
   const c2 = await ev(() => G.state.cam.x);
-  ok(c2 > c1 + 20, 'Touch: Wischen auf der Wand schwenkt das Labor (' + Math.round(c1) + ' → ' + Math.round(c2) + ')');
+  const fits = await ev(() => G.view.w >= G.state.world.w);     // iPad quer: das ganze Labor ist sichtbar, nichts zu schwenken
+  ok(fits ? c2 === c1 : c2 > c1 + 20, fits ? 'Touch: ganzes Labor sichtbar – Wischen schwenkt nicht' : 'Touch: Wischen auf der Wand schwenkt das Labor (' + Math.round(c1) + ' → ' + Math.round(c2) + ')');
 
   console.log(log.join('\n'));
   console.log(`\n${log.length} bestanden, ${fail.length} fehlgeschlagen`);

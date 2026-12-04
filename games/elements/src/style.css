@@ -351,3 +351,22 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
 #app .recipes .btn.recipe { flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; text-align: left; min-height: 52px; }
 .recipes .btn.recipe small { font: 500 12px/1.25 var(--f-body); color: var(--ink-soft); }
 #app .recipes .btn.recipe.primary small { color: inherit; opacity: .85; }
+
+/* ---- iPad und andere Tablets: mehr Platz, etwas größere Bedienelemente ---- */
+@media (min-width: 700px) and (min-height: 600px) {
+  :root { --hud-h: 54px; --dock-h: 84px; }
+  #app .pill.money { font-size: 23px; }
+  #app .dbtn { min-width: 96px; font-size: 16px; }
+  #app .dbtn svg.ic, #app .tool svg.ic { width: 28px; height: 28px; }
+  #app .tool { min-width: 92px; font-size: 15px; }
+  #app .hbtn svg.ic { width: 26px; height: 26px; }
+  #app .level { flex-basis: 220px; font-size: 15px; }
+  #card { left: 50%; right: auto; width: min(600px, calc(100% - 24px)); margin-left: max(-300px, calc(-50% + 12px)); }
+  #app .act { font-size: 14px; min-height: 60px; }
+  .sheet:not(.sheet-periodic) { left: 50%; right: auto; width: min(760px, 100%); margin-left: max(-380px, -50%); top: calc(var(--sat) + 60px); }
+  .sheet-body { font-size: 16px; }
+  .dialog { width: min(100%, 520px); font-size: 16px; }
+  .dialog-layer { align-items: center; }
+  #coach .coach-in { width: min(100%, 520px); font-size: 16px; }
+  .toast { font-size: 16px; }
+}

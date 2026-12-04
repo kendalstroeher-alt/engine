@@ -28,7 +28,7 @@ body {
 }
 #app {
   position: fixed; inset: 0; margin: 0 auto;
-  width: 100%; max-width: 560px;
+  width: 100%; max-width: 1400px;
   overflow: hidden; isolation: isolate;
   background: #17323b;
   -webkit-user-select: none; user-select: none;
