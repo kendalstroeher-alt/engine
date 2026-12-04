@@ -65,7 +65,7 @@
     open: 0.5, close: 0.46, sale: 0.3, coin: 0.085, buy: 0.26, discover: 0.24, level: 0.24,
     pop: 0.36, bang1: 0.42, bang2: 0.5, bang3: 0.52, fizzBurst: 0.3, splash: 0.5,
     error: 0.3, 'switch': 0.3, drip: 0.05, clock: 0.045,
-    pour: 0.5, grains: 0.26, gas: 0.3, stir: 0.2, swirl: 0.3, fizz: 0.3, flame: 0.42, motor: 0.05, room: 0.045,
+    pour: 0.5, grains: 0.26, gas: 0.3, stir: 0.2, swirl: 0.3, fizz: 0.3, flame: 0.42, motor: 0.05, room: 0.038,
   };
   /** Mindestabstand (s) zwischen zwei gleichen Einzelklängen. */
   var GAP = {
@@ -639,6 +639,7 @@
       }
     } catch (e) { /* egal */ }
     ctx = null; chain = null; wasRun = false; askT = 0; stuck = 0;
+    for (var n in lastPlay) delete lastPlay[n];      // neue Kontexte zählen die Zeit wieder ab 0
     audio.unlocked = false;
   }
 
@@ -698,7 +699,7 @@
         if (stuck >= 3 && rebuilds < 3) { rebuilds++; teardown(); }
       }
       if (!ctx) {
-        if (failures >= 4) { dead = true; audio.available = false; return false; }
+        if (failures >= 2) { dead = true; audio.available = false; return false; }
         try { ctx = new A({ latencyHint: 'interactive' }); } catch (e1) { ctx = new A(); }
         chain = buildChain(ctx, ctx.destination);
         chain.master.gain.value = masterGain();

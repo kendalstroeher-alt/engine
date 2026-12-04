@@ -1,0 +1,50 @@
+/* ============================================================================
+ * GRUNDGERÜST · Reset, Seite, App-Rahmen, Zeichenfläche
+ *   Nur die unterste Schicht: #app füllt den Bildschirm (auf dem Desktop eine
+ *   mittige Spalte mit dunklem Hintergrund), die Zeichenfläche füllt #app.
+ *   Sichere Ränder (Dynamic Island, Home-Balken) stehen als --sat/--sab/
+ *   --sal/--sar bereit. Die Oberfläche selbst gestaltet style.css.
+ * ========================================================================== */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  height: 100%; margin: 0; padding: 0; overflow: hidden; overscroll-behavior: none;
+  background: #0a161b;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+body {
+  position: fixed; inset: 0; width: 100%;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #14303a 0%, #0c1c22 55%, #070f13 100%);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none; user-select: none;
+  touch-action: none;
+}
+#app {
+  position: fixed; inset: 0; margin: 0 auto;
+  width: 100%; max-width: 560px;
+  overflow: hidden; isolation: isolate;
+  background: #17323b;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (min-width: 600px) {
+  #app { box-shadow: 0 0 0 1px rgba(255, 255, 255, .05), 0 24px 80px rgba(0, 0, 0, .55); }
+}
+#stage {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none; cursor: grab;
+}
+#stage.is-dragging { cursor: grabbing; }
+/* Eingabefelder dürfen Text markieren – alles andere nicht. */
+#app input, #app textarea { -webkit-user-select: text; user-select: text; }

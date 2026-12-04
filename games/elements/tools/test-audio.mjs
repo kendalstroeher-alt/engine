@@ -391,8 +391,9 @@ try {
     const list = ['bang3', 'bang3', 'bang3', 'bang3', 'bang2', 'bang2', 'sale', 'level', 'clink', 'clink', 'discover', 'buy'];
     const raw = window.__stats(await window.G.audio.render(list, { raw: true, seed: 5, vol: 1.5 }));
     const out = window.__stats(await window.G.audio.render(list, { seed: 5, vol: 1.5 }));
-    const quiet = window.__stats(await window.G.audio.render('tap', { seed: 5 })), quietRaw = window.__stats(await window.G.audio.render('tap', { raw: true, seed: 5 }));
+    const quiet = window.__stats(await window.G.audio.render(['clink', 'clink'], { seed: 5, vol: 0.05, spread: 0.6 })), quietRaw = window.__stats(await window.G.audio.render(['clink', 'clink'], { raw: true, seed: 5, vol: 0.05, spread: 0.6 }));
     const half = window.__stats(await window.G.audio.render('clink', { seed: 5, volume: 0.5 })), full = window.__stats(await window.G.audio.render('clink', { seed: 5, volume: 1 }));
+    // Der Kompressor braucht nach dem Start des (Offline-)Kontexts einige Millisekunden; darum zählt der zweite Klang.
     return { raw: raw.peak, out: out.peak, bad: out.bad, gainQuiet: quiet.peak / quietRaw.peak, volRatio: half.peak / full.peak };
   });
   check(pile.raw > 1.2, `Stapeltest zu harmlos (Rohspitze ${fmt(pile.raw)}) – prüft den Begrenzer nicht`);
@@ -416,6 +417,7 @@ try {
     st = await info(page);
     check(st.voices > 0, 'Nach den Ereignissen klingt keine einzige Stimme');
     check(st.voices <= 12, `Mehr als 12 Stimmen gleichzeitig (${st.voices})`);
+    await sleep(page, 2500);                       // erst ausklingen lassen: leise Klänge verdrängen keine lauten
     const burst = await page.evaluate(() => {
       const n = window.G.audio.names().shots; let max = 0, started = 0;
       for (let k = 0; k < 4; k++) for (let i = 0; i < n.length; i++) { if (window.G.audio.play(n[i], { vol: 0.2 + 0.03 * i })) started++; max = Math.max(max, window.G.audio.info().voices); }
