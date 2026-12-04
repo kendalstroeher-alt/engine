@@ -214,6 +214,12 @@ body.lowhp #hud:before{content:"";position:absolute;inset:0;pointer-events:none;
 #dirDec button:first-child{background:var(--rot);border-color:var(--gold);color:#fff}
 #dirDec b{display:block;height:4px;margin-top:8px;background:rgba(255,255,255,.12)} #dirDec b i{display:block;height:100%;width:100%;background:var(--gold)}
 @media (max-width:640px){#dirDec{bottom:30%}#dirDec .dbt{grid-template-columns:1fr}}
+@media (pointer:coarse){#dirDec{bottom:auto;top:12%;width:min(88vw,560px)}}
+/* Strategiekarte: Randabdunklung und feines Papierkorn über der Karte, Bedienelemente bleiben darüber */
+#strat:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 58%,rgba(10,6,4,.42) 100%),repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,rgba(0,0,0,0) 1px 3px)}
+#sTop,#sP,#sQ{z-index:2}
+/* Titel: der rot-goldene Streifen nur unter der ersten Unterzeile, nicht unter jeder Textzeile */
+#title .row~.sub:after,#title .row~p:after{display:none}
 
 </style>
 </head>
@@ -229,7 +235,7 @@ body.lowhp #hud:before{content:"";position:absolute;inset:0;pointer-events:none;
   <div class="row modes"><button id="bStart" type="button" class="big mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 5h13l-3 4 3 4H5"/></svg><b>KAMPAGNE</b><small>Revolution, Bürgerkrieg, Großer Vaterländischer Krieg: Missionen mit Sternen und Ausrüstung.</small></button><button id="bOpen" type="button" class="big mode" style="background:var(--gold);color:var(--schwarz)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><b>FREIE WELT</b><small>Offene Landschaft ohne Zeitdruck: Dörfer, Aufträge, Feldpost, Funde und dein eigener Weg.</small></button><button id="bConq" type="button" class="big mode" style="background:var(--dunkelrot);color:var(--gold);border-color:var(--gold)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l6-12 4 7 3-5 5 10z"/></svg><b>EROBERUNG</b><small>Strategiekarte 1941–1945: Regionen wählen, Monate führen, Fronten halten.</small></button></div>
   <div class="row sec"><button id="bWard" type="button">AUSRÜSTUNG</button><button id="bArch" type="button">ARCHIV</button><button id="bSave" type="button">SPIELSTAND</button><button id="bCfg" type="button">EINSTELLUNGEN</button><button id="bCred" type="button">ABSPANN</button></div>
   <p id="svT" class="sub" style="color:var(--gold);font-size:18px">Spielstand gespeichert auf diesem Gerät</p>
-  <p class="sub hint" style="color:var(--grau)">Am besten im Querformat. Tasten am Rechner: WASD, Maus, R, G, F, E, Q, X, T, M, N.</p>
+  <p class="sub hint" style="color:var(--grau)">Am besten im Querformat. Tasten am Rechner: WASD, Maus, R, G, F, E, Q, X, T, M, N · 1/2 bei Entscheidungen.</p>
 </div>
 
 <div id="strat" class="scr" style="display:none;padding:var(--st) var(--sr) var(--sb) var(--sl);gap:0;overflow:hidden">
@@ -4160,7 +4166,7 @@ body:not(.hmOn) #hmB{display:none}`;
     if (T.st === 'dwell') { T.dw -= dt; T.door += ((T.dw > 2.5 ? 1 : 0) - T.door) * Math.min(1, dt * 1.6);
       if (T.dw < 12 && !T.a1) { T.a1 = 1; announce(T, 'Bitte einsteigen! Der Zug nach ' + stp[clamp(T.si + T.dir, 0, stp.length - 1)].st.name + ' fährt in Kürze ab. Vorsicht an den Türen!', 7); }
       if (T.dw < 3 && !T.a2) { T.a2 = 1; if (distTo(T) < 150) whistle(clamp(1 - distTo(T) / 150, 0.2, 1), 1.3); }
-      if (T.dw <= 0) { if (T.si + T.dir < 0 || T.si + T.dir >= stp.length) T.dir = -T.dir; T.si = clamp(T.si + T.dir, 0, stp.length - 1); T.st = 'run'; T.a1 = T.a2 = 0; T.depart = 0; if (rid && rid.T === T) { announce(T, 'Der Zug fährt ab. Nächster Halt: ' + stp[T.si].st.name + '.', 6); timeSince = 0; T.kon = 0; } T.si = T.si; } }
+      if (T.dw <= 0) { if (T.si + T.dir < 0 || T.si + T.dir >= stp.length) T.dir = -T.dir; T.si = clamp(T.si + T.dir, 0, stp.length - 1); T.st = 'run'; T.a1 = T.a2 = 0; T.depart = 0; if (rid && rid.T === T) { announce(T, 'Der Zug fährt ab. Nächster Halt: ' + stp[T.si].st.name + '.', 6); timeSince = 0; T.kon = 0; } } }
     else { const tg = stp[T.si], d = (tg.s - T.s) * T.dir; T.depart += dt; const brake = Math.sqrt(2 * 2.0 * Math.max(0, d - 0.15)), want = Math.min(T.vmax, brake + 0.25); T.v += clamp(want - T.v, -2.4 * dt, 1.5 * dt); if (T.v < 0.25 && want < 0.6) T.v = Math.max(T.v, 0.25); T.s += T.dir * T.v * dt; T.door += (0 - T.door) * Math.min(1, dt * 3);
       if (d < 0.12 || (d < 1.2 && T.v <= 0.3)) { T.s = tg.s; T.v = 0; T.st = 'dwell'; T.dw = 38 + rnd() * 6; T.arrived = 1; T.a1 = T.a2 = 0; announce(T, 'Station ' + tg.st.name + '. Endstation: bitte alles aussteigen. Der Zug wendet.'.replace(/ Endstation.*$/, (T.si === 0 || T.si === stp.length - 1) ? ' Endstation, bitte alles aussteigen.' : ' Bitte aussteigen und einsteigen.'), 7); if (distTo(T) < 160) whistle(clamp(1 - distTo(T) / 160, 0.2, 1), 0.8);
         if (rid && rid.T === T) { forceChecks(T); } } }
@@ -4257,7 +4263,7 @@ body:not(.hmOn) #hmB{display:none}`;
       const pp = T.prev[rid.w] || p, l0 = toLocal(pp, P.x, P.z), w1 = toWorld(p, l0.lx, l0.lz); P.x = w1.x; P.z = w1.z; let lx = l0.lx, lz = l0.lz;
       const stopped = T.st === 'dwell' && T.v < 0.1 && T.door > 0.8, doorZ = Math.abs(lz) > 4.6;
       if (lz > 7.0 && Math.abs(lx) < 0.7) { const wi = wagIdx(T), k = wi.indexOf(rid.w); if (k > 0) { rid.w = wi[k - 1]; lz -= 15.3; } else lz = 7.0; } else if (lz < -7.0 && Math.abs(lx) < 0.7) { const wi = wagIdx(T), k = wi.indexOf(rid.w); if (k >= 0 && k < wi.length - 1) { rid.w = wi[k + 1]; lz += 15.3; } else lz = -7.0; }
-      const p2 = T.pose[rid.w]; lx = clamp(lx, stopped && doorZ ? -2.4 : -1.2, stopped && doorZ ? 2.4 : 1.2); lz = clamp(lz, -7.0, 7.0); if (rid.sit) { lx = rid.sit.lx; lz = rid.sit.lz; } const w2 = toWorld(p2, lx, lz); P.x = w2.x; P.z = w2.z; P.y = p2.y + (rid.sit ? 0.62 : 1.05); P.vy = 0; P.moving = P.moving; if (T.v > 4) G.shake = Math.max(G.shake || 0, 0.012);
+      const p2 = T.pose[rid.w]; lx = clamp(lx, stopped && doorZ ? -2.4 : -1.2, stopped && doorZ ? 2.4 : 1.2); lz = clamp(lz, -7.0, 7.0); if (rid.sit) { lx = rid.sit.lx; lz = rid.sit.lz; } const w2 = toWorld(p2, lx, lz); P.x = w2.x; P.z = w2.z; P.y = p2.y + (rid.sit ? 0.62 : 1.05); P.vy = 0; if (T.v > 4) G.shake = Math.max(G.shake || 0, 0.012);
       // Aussteigen
       if (stopped && doorZ && !rid.sit) { prompt = 'AUSSTEIGEN'; act = () => alight(false); }
       // Sitzen: Baenke an beiden Waenden; Sitzplatz muss frei sein, Aufstehen jederzeit

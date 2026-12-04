@@ -3831,7 +3831,7 @@ body:not(.hmOn) #hmB{display:none}`;
     if (T.st === 'dwell') { T.dw -= dt; T.door += ((T.dw > 2.5 ? 1 : 0) - T.door) * Math.min(1, dt * 1.6);
       if (T.dw < 12 && !T.a1) { T.a1 = 1; announce(T, 'Bitte einsteigen! Der Zug nach ' + stp[clamp(T.si + T.dir, 0, stp.length - 1)].st.name + ' fährt in Kürze ab. Vorsicht an den Türen!', 7); }
       if (T.dw < 3 && !T.a2) { T.a2 = 1; if (distTo(T) < 150) whistle(clamp(1 - distTo(T) / 150, 0.2, 1), 1.3); }
-      if (T.dw <= 0) { if (T.si + T.dir < 0 || T.si + T.dir >= stp.length) T.dir = -T.dir; T.si = clamp(T.si + T.dir, 0, stp.length - 1); T.st = 'run'; T.a1 = T.a2 = 0; T.depart = 0; if (rid && rid.T === T) { announce(T, 'Der Zug fährt ab. Nächster Halt: ' + stp[T.si].st.name + '.', 6); timeSince = 0; T.kon = 0; } T.si = T.si; } }
+      if (T.dw <= 0) { if (T.si + T.dir < 0 || T.si + T.dir >= stp.length) T.dir = -T.dir; T.si = clamp(T.si + T.dir, 0, stp.length - 1); T.st = 'run'; T.a1 = T.a2 = 0; T.depart = 0; if (rid && rid.T === T) { announce(T, 'Der Zug fährt ab. Nächster Halt: ' + stp[T.si].st.name + '.', 6); timeSince = 0; T.kon = 0; } } }
     else { const tg = stp[T.si], d = (tg.s - T.s) * T.dir; T.depart += dt; const brake = Math.sqrt(2 * 2.0 * Math.max(0, d - 0.15)), want = Math.min(T.vmax, brake + 0.25); T.v += clamp(want - T.v, -2.4 * dt, 1.5 * dt); if (T.v < 0.25 && want < 0.6) T.v = Math.max(T.v, 0.25); T.s += T.dir * T.v * dt; T.door += (0 - T.door) * Math.min(1, dt * 3);
       if (d < 0.12 || (d < 1.2 && T.v <= 0.3)) { T.s = tg.s; T.v = 0; T.st = 'dwell'; T.dw = 38 + rnd() * 6; T.arrived = 1; T.a1 = T.a2 = 0; announce(T, 'Station ' + tg.st.name + '. Endstation: bitte alles aussteigen. Der Zug wendet.'.replace(/ Endstation.*$/, (T.si === 0 || T.si === stp.length - 1) ? ' Endstation, bitte alles aussteigen.' : ' Bitte aussteigen und einsteigen.'), 7); if (distTo(T) < 160) whistle(clamp(1 - distTo(T) / 160, 0.2, 1), 0.8);
         if (rid && rid.T === T) { forceChecks(T); } } }
@@ -3928,7 +3928,7 @@ body:not(.hmOn) #hmB{display:none}`;
       const pp = T.prev[rid.w] || p, l0 = toLocal(pp, P.x, P.z), w1 = toWorld(p, l0.lx, l0.lz); P.x = w1.x; P.z = w1.z; let lx = l0.lx, lz = l0.lz;
       const stopped = T.st === 'dwell' && T.v < 0.1 && T.door > 0.8, doorZ = Math.abs(lz) > 4.6;
       if (lz > 7.0 && Math.abs(lx) < 0.7) { const wi = wagIdx(T), k = wi.indexOf(rid.w); if (k > 0) { rid.w = wi[k - 1]; lz -= 15.3; } else lz = 7.0; } else if (lz < -7.0 && Math.abs(lx) < 0.7) { const wi = wagIdx(T), k = wi.indexOf(rid.w); if (k >= 0 && k < wi.length - 1) { rid.w = wi[k + 1]; lz += 15.3; } else lz = -7.0; }
-      const p2 = T.pose[rid.w]; lx = clamp(lx, stopped && doorZ ? -2.4 : -1.2, stopped && doorZ ? 2.4 : 1.2); lz = clamp(lz, -7.0, 7.0); if (rid.sit) { lx = rid.sit.lx; lz = rid.sit.lz; } const w2 = toWorld(p2, lx, lz); P.x = w2.x; P.z = w2.z; P.y = p2.y + (rid.sit ? 0.62 : 1.05); P.vy = 0; P.moving = P.moving; if (T.v > 4) G.shake = Math.max(G.shake || 0, 0.012);
+      const p2 = T.pose[rid.w]; lx = clamp(lx, stopped && doorZ ? -2.4 : -1.2, stopped && doorZ ? 2.4 : 1.2); lz = clamp(lz, -7.0, 7.0); if (rid.sit) { lx = rid.sit.lx; lz = rid.sit.lz; } const w2 = toWorld(p2, lx, lz); P.x = w2.x; P.z = w2.z; P.y = p2.y + (rid.sit ? 0.62 : 1.05); P.vy = 0; if (T.v > 4) G.shake = Math.max(G.shake || 0, 0.012);
       // Aussteigen
       if (stopped && doorZ && !rid.sit) { prompt = 'AUSSTEIGEN'; act = () => alight(false); }
       // Sitzen: Baenke an beiden Waenden; Sitzplatz muss frei sein, Aufstehen jederzeit

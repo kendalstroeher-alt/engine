@@ -35,3 +35,9 @@ body.lowhp #hud:before{content:"";position:absolute;inset:0;pointer-events:none;
 #dirDec button:first-child{background:var(--rot);border-color:var(--gold);color:#fff}
 #dirDec b{display:block;height:4px;margin-top:8px;background:rgba(255,255,255,.12)} #dirDec b i{display:block;height:100%;width:100%;background:var(--gold)}
 @media (max-width:640px){#dirDec{bottom:30%}#dirDec .dbt{grid-template-columns:1fr}}
+@media (pointer:coarse){#dirDec{bottom:auto;top:12%;width:min(88vw,560px)}}
+/* Strategiekarte: Randabdunklung und feines Papierkorn über der Karte, Bedienelemente bleiben darüber */
+#strat:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 58%,rgba(10,6,4,.42) 100%),repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,rgba(0,0,0,0) 1px 3px)}
+#sTop,#sP,#sQ{z-index:2}
+/* Titel: der rot-goldene Streifen nur unter der ersten Unterzeile, nicht unter jeder Textzeile */
+#title .row~.sub:after,#title .row~p:after{display:none}
