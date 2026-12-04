@@ -1169,7 +1169,7 @@
     G.on('item:grab', onGrab); G.on('item:drop', onDrop);
     G.on('pour:start', onPourStart); G.on('pour:stop', onPourStop); G.on('contents', onContents);
     G.on('stir', onStir); G.on('reaction', onReaction); G.on('bang', onBang); G.on('overflow', onOverflow);
-    G.on('sale', onSale); G.on('money', onMoney); G.on('purchase', onPurchase);
+    G.on('sale', onSale); G.on('autosale', onSale); G.on('money', onMoney); G.on('purchase', onPurchase);
     G.on('discovery', onDiscovery); G.on('level', onLevel);
     G.on('full', nope); G.on('hint', onHint);
     G.on('ui:tap', onTap); G.on('sheet:open', onOpen); G.on('sheet:close', onClose);

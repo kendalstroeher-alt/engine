@@ -345,3 +345,9 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
 #card { transition: opacity .15s ease, transform .15s ease; }
 #card.away { opacity: 0; transform: translateY(14px); pointer-events: none; }
 #card.away * { pointer-events: none; }
+
+/* ---- Rezeptwahl des Abfüllautomaten ---- */
+.recipes { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; max-height: 46vh; overflow-y: auto; touch-action: pan-y; }
+#app .recipes .btn.recipe { flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; text-align: left; min-height: 52px; }
+.recipes .btn.recipe small { font: 500 12px/1.25 var(--f-body); color: var(--ink-soft); }
+#app .recipes .btn.recipe.primary small { color: inherit; opacity: .85; }

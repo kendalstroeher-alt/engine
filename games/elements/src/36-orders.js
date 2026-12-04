@@ -170,7 +170,7 @@
   };
 
   /* Verkäufe zählen: nur echte Produkte, nur was die Kiste wirklich gebucht hat. */
-  G.on('sale', function (p) {
+  function onSale(p) {
     if (!active() || !p || !p.lines) return;
     var l = raw(), done = [];
     p.lines.forEach(function (line) {
@@ -197,7 +197,9 @@
     ord._last = null;
     dirty();
     if (G.save && G.save.now) G.save.now();
-  });
+  }
+  G.on('sale', onSale);
+  G.on('autosale', onSale);        // der Abfüllautomat liefert ebenfalls auf Aufträge
 
   function refresh() { if (S()) ord.ensure(); }
   G.on('state:load', refresh);

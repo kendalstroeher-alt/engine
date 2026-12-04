@@ -419,7 +419,7 @@
         h('span', { class: 'state', text: hasContents && !d.infinite ? d.stateLabel : (T.kind === 'machine' ? (T.switchable === false ? 'bereit' : item.on ? 'eingeschaltet' : 'ausgeschaltet') : '') }),
         h('button', { class: 'xbtn', type: 'button', 'aria-label': 'Auswahl aufheben', html: ui.icon('close'), onclick: function () { G.world.select(null); } })));
     if (hasContents) inner.appendChild(contentChips(d));
-    else if (T.desc) inner.appendChild(h('div', { class: 'card-note', text: T.desc }));
+    else if (T.desc) inner.appendChild(h('div', { class: 'card-note', text: item.type === 'doser' && G.doser ? G.doser.status(item) : T.desc }));
     var row = h('div', { class: 'actions' });
     if (ui.picking && ui.picking.from === item.id) {
       inner.appendChild(h('div', { class: 'card-note', html: '<b>Wohin damit?</b> Tippe das Zielgefäß an.' }));
@@ -483,6 +483,7 @@
     G.on('item:remove', function (p) { var it = itemFrom(p); if (cardItem && it && it.id === cardItem.id) { cardItem = null; renderCard(); } });
     G.on('contents', function (p) { var it = itemFrom(p); if (cardItem && it && it.id === cardItem.id) scheduleCard(); });
     G.on('machine:toggle', function () { if (cardItem) renderCard(); });
+    G.on('doser:state', function (p) { if (cardItem && p && p.item && cardItem.id === p.item.id) renderCard(); });
     G.on('item:grab', function () {
       if (ui.picking) { ui.picking = null; if (cardItem) renderCard(); }
       // Beim Ziehen die Karte ausblenden: Verkaufskiste und Ausguss darunter bleiben sichtbar.

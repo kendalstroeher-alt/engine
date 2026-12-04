@@ -195,6 +195,11 @@
   G.on('reaction', onReaction);
   G.on('bang', onBang);
   G.on('sale', onSale);
+  G.on('autosale', function (p) {
+    var m = p && p.machine; if (!m) return;
+    F.emit('coins', m.x, m.y - 150, { n: 4, to: moneyTarget() });
+    F.emit('sparkle', m.x, m.y - 60, { n: 5, spread: 22 });
+  });
   G.on('boil', function (p) { if (p && p.item) { var s = spot(p.item); if (s.open) { F.emit('steam', s.x, s.my - 4, { n: 2, spread: s.hw }); F.emit('bubbles', s.x, s.y - 1, { n: 2, spread: s.hw }); } } });
   G.on('gas:escape', function (p) { if (p && p.item) { var s = spot(p.item); if (s.open) F.emit('gasbubbles', s.x, s.my - 2, { n: 2 }); } });
   G.on('overflow', function (p) {

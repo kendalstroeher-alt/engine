@@ -32,6 +32,12 @@
       holds: 'vessel', switchable: true, contains: true, provides: ['furnace'],
       desc: 'Glühend heißer Ofen für Legierungen. Hinein passt nur die feuerfeste Schale.',
     },
+    doser: {
+      id: 'doser', name: 'Abfüllautomat', kind: 'machine',
+      w: 124, h: 176, top: { x0: -46, x1: 46, y: -26 },
+      holds: 'vessel', switchable: true, provides: ['doser'],
+      desc: 'Dosiert die Zutaten eines Rezepts selbst ins Gefäß und rührt um. Er kann nur, was du schon einmal selbst hergestellt hast.',
+    },
   };
   G.ITEM_TYPES = G.ITEM_TYPES || {};
   for (var id in TYPES) G.ITEM_TYPES[id] = TYPES[id];
@@ -52,6 +58,12 @@
     { id: 'buy_furnace', name: 'Schmelzofen', cat: 'geraet',
       desc: 'Schmilzt Metalle zu Legierungen zusammen: Bronze, Messing, Stahl und mehr. Die feuerfeste Schale dient als Tiegel.',
       price: 600, level: 4, max: 1, gives: { item: 'furnace' } },
+    { id: 'buy_doser', name: 'Abfüllautomat', cat: 'geraet',
+      desc: 'Gefäß daraufstellen, Rezept wählen, einschalten: Der Automat dosiert die Zutaten aus deinem Vorrat und rührt um. Er mischt nur Rezepte, die du schon selbst hergestellt und verkauft hast.',
+      price: 220, level: 3, max: 2, gives: { item: 'doser' } },
+    { id: 'buy_autosell', name: 'Verkaufsrohr', cat: 'geraet',
+      desc: 'Ein Rohr vom Abfüllautomaten direkt zum Großhandel: Fertige Mischungen werden von allein verkauft – zum Großhandelspreis (40 %). Selbst verkaufen bringt weiterhin den vollen Preis.',
+      price: 350, level: 4, max: 1, gives: { upgrade: 'autosell' } },
   ];
   G.SHOP = G.SHOP || [];
   var have = {}, i;

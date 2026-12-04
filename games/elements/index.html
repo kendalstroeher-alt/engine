@@ -415,6 +415,12 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
 #card.away { opacity: 0; transform: translateY(14px); pointer-events: none; }
 #card.away * { pointer-events: none; }
 
+/* ---- Rezeptwahl des Abfüllautomaten ---- */
+.recipes { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; max-height: 46vh; overflow-y: auto; touch-action: pan-y; }
+#app .recipes .btn.recipe { flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; text-align: left; min-height: 52px; }
+.recipes .btn.recipe small { font: 500 12px/1.25 var(--f-body); color: var(--ink-soft); }
+#app .recipes .btn.recipe.primary small { color: inherit; opacity: .85; }
+
 
 </style>
 </head>
@@ -2582,6 +2588,12 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
       holds: 'vessel', switchable: true, contains: true, provides: ['furnace'],
       desc: 'Glühend heißer Ofen für Legierungen. Hinein passt nur die feuerfeste Schale.',
     },
+    doser: {
+      id: 'doser', name: 'Abfüllautomat', kind: 'machine',
+      w: 124, h: 176, top: { x0: -46, x1: 46, y: -26 },
+      holds: 'vessel', switchable: true, provides: ['doser'],
+      desc: 'Dosiert die Zutaten eines Rezepts selbst ins Gefäß und rührt um. Er kann nur, was du schon einmal selbst hergestellt hast.',
+    },
   };
   G.ITEM_TYPES = G.ITEM_TYPES || {};
   for (var id in TYPES) G.ITEM_TYPES[id] = TYPES[id];
@@ -2602,6 +2614,12 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     { id: 'buy_furnace', name: 'Schmelzofen', cat: 'geraet',
       desc: 'Schmilzt Metalle zu Legierungen zusammen: Bronze, Messing, Stahl und mehr. Die feuerfeste Schale dient als Tiegel.',
       price: 600, level: 4, max: 1, gives: { item: 'furnace' } },
+    { id: 'buy_doser', name: 'Abfüllautomat', cat: 'geraet',
+      desc: 'Gefäß daraufstellen, Rezept wählen, einschalten: Der Automat dosiert die Zutaten aus deinem Vorrat und rührt um. Er mischt nur Rezepte, die du schon selbst hergestellt und verkauft hast.',
+      price: 220, level: 3, max: 2, gives: { item: 'doser' } },
+    { id: 'buy_autosell', name: 'Verkaufsrohr', cat: 'geraet',
+      desc: 'Ein Rohr vom Abfüllautomaten direkt zum Großhandel: Fertige Mischungen werden von allein verkauft – zum Großhandelspreis (40 %). Selbst verkaufen bringt weiterhin den vollen Preis.',
+      price: 350, level: 4, max: 1, gives: { upgrade: 'autosell' } },
   ];
   G.SHOP = G.SHOP || [];
   var have = {}, i;
@@ -5233,7 +5251,7 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
   };
 
   /* Verkäufe zählen: nur echte Produkte, nur was die Kiste wirklich gebucht hat. */
-  G.on('sale', function (p) {
+  function onSale(p) {
     if (!active() || !p || !p.lines) return;
     var l = raw(), done = [];
     p.lines.forEach(function (line) {
@@ -5260,7 +5278,9 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     ord._last = null;
     dirty();
     if (G.save && G.save.now) G.save.now();
-  });
+  }
+  G.on('sale', onSale);
+  G.on('autosale', onSale);        // der Abfüllautomat liefert ebenfalls auf Aufträge
 
   function refresh() { if (S()) ord.ensure(); }
   G.on('state:load', refresh);
@@ -6924,6 +6944,212 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     onPlace: function (m) { if (!m.on) hintOnce('fu' + m.id, 'Schalte den Ofen ein – Metalle in der Schale schmelzen dann zusammen.'); },
     tick: function (m, dt) { glow(m, dt, 0.9); hum(m, dt, 0.4, 0.6); },
     actions: power,
+  });
+})(window.G = window.G || {});
+
+
+/* ===================== 47-doser.js ===================== */
+/* ============================================================================
+ * 4d. GERÄTE · Abfüllautomat (G.doser)
+ *     Trägt ein Gefäß, dosiert die Zutaten EINES gewählten Rezepts wirklich
+ *     hinein (G.chem.add) und rührt. Erkannt wird das Produkt von derselben
+ *     Chemie wie beim Mischen von Hand – der Automat schummelt nichts herbei.
+ *     Regeln:
+ *       - nur Rezepte, die schon einmal selbst hergestellt und verkauft wurden
+ *       - nur Zutaten, die als Vorratsbehälter im Labor stehen
+ *       - mit dem Upgrade "Verkaufsrohr" verkauft er von allein, aber nur zum
+ *         Großhandelspreis (AUTO_SHARE); Verkauf von Hand bleibt voll bezahlt
+ * ========================================================================== */
+(function (G) {
+  'use strict';
+  var u = G.u, M = G.machines;
+  if (!M || !M.register) return;
+  var D = G.doser = { RATE: 4, FILL: 0.9, AUTO_SHARE: 0.4 };
+
+  function S() { return G.state; }
+  function creative() { return !!(S() && S().mode === 'creative'); }
+  function product(id) { var P = G.PRODUCTS || []; for (var i = 0; i < P.length; i++) if (P[i].id === id) return P[i]; return null; }
+  function hasStock(id) {
+    var l = (S() && S().items) || [];
+    for (var i = 0; i < l.length; i++) if (l[i].type === 'stock' && l[i].sub === id) return true;
+    return false;
+  }
+  function hint(text) { G.emit('hint', { text: text, kind: 'info' }); }
+  function dirty() { if (G.save) G.save.dirty = true; }
+
+  /** Dosierplan eines Produkts: [{ id, phase, frac }] (Anteile, Summe 1) – oder null, wenn der Automat das nicht kann. */
+  D.plan = function (p) {
+    if (!p || !(p.valuePerUnit > 0) || !Array.isArray(p.recipe) || !p.recipe.length) return null;
+    var out = [], rest = -1, sum = 0, i;
+    for (i = 0; i < p.recipe.length; i++) {
+      var r = p.recipe[i], ph = r.phase || (r.phases && r.phases[0]);
+      if (!G.SUB[r.id] || !(r.minFrac > 0)) return null;
+      if (ph !== 'liquid' && ph !== 'dissolved' && ph !== 'solid') return null;
+      var f = Math.min(r.minFrac * 1.2, r.minFrac + 0.008);
+      if (r.maxFrac > 0) f = Math.min(f, (r.minFrac + r.maxFrac) / 2);
+      out.push({ id: r.id, phase: ph === 'liquid' ? 'liquid' : 'solid', frac: f, min: r.minFrac });
+      if (r.id === 'h2o' && rest < 0) rest = i; else sum += f;
+    }
+    if (rest >= 0) {
+      if (1 - sum < out[rest].min) return null;
+      out[rest].frac = 1 - sum;
+    } else {
+      if (!(sum > 0)) return null;
+      for (i = 0; i < out.length; i++) out[i].frac /= sum;
+    }
+    out.sort(function (a, b) { return (a.phase === 'liquid' ? 0 : 1) - (b.phase === 'liquid' ? 0 : 1); });
+    return out;
+  };
+  /** Stehen alle Zutaten als Vorrat im Labor? */
+  D.canDose = function (p) {
+    var plan = D.plan(p);
+    if (!plan) return false;
+    for (var i = 0; i < plan.length; i++) if (!hasStock(plan[i].id)) return false;
+    return true;
+  };
+  /** Rezepte, die der Automat gerade anbieten darf. */
+  D.recipes = function () {
+    var known = (S().discoveries && S().discoveries.products) || {};
+    return (G.PRODUCTS || []).filter(function (p) { return (creative() || known[p.id]) && D.canDose(p); });
+  };
+  D.hasAutosell = function () { var o = S() && S().owned; return !!(o && o.upgrades && o.upgrades.autosell); };
+
+  /** Kurzer Zustandstext für Karte und Tests. */
+  D.status = function (m) {
+    var p = product(m.recipe);
+    if (!p) return 'Kein Rezept gewählt';
+    var st = m._st || (m.on ? 'wait' : 'off');
+    return p.name + ' · ' + ({ off: 'aus', wait: 'wartet auf ein Gefäß', dose: 'dosiert', mix: 'rührt', ready: 'fertig',
+      blocked: 'Gefäß erst leeren', stuck: 'gelingt hier nicht', norecipe: 'Zutat fehlt im Vorrat' }[st] || st);
+  };
+
+  /** Rezeptwahl als Dialog. */
+  D.pick = function (m) {
+    var ui = G.ui; if (!ui || !ui.dialog) return Promise.resolve(null);
+    var list = D.recipes(), node = document.createElement('div');
+    node.className = 'recipes';
+    if (!list.length) {
+      var p0 = document.createElement('p'); p0.className = 'muted';
+      p0.textContent = 'Noch kein Rezept verfügbar. Der Automat mischt nur, was du schon einmal selbst hergestellt und verkauft hast – und nur aus Zutaten, die als Vorrat im Regal stehen.';
+      node.appendChild(p0);
+    }
+    return ui.dialog({
+      title: 'Rezept für den Abfüllautomaten', node: node, buttons: [{ label: 'Schließen', value: null }],
+      onOpen: function (box, finish) {
+        list.forEach(function (p) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'btn recipe' + (m.recipe === p.id ? ' primary' : '');
+          b.setAttribute('data-recipe', p.id);
+          var parts = D.plan(p).map(function (s) { return G.SUB[s.id].name + ' ' + Math.round(s.frac * 100) + ' %'; }).join(' · ');
+          b.innerHTML = '<b>' + u.esc(p.name) + '</b><small>' + u.esc(parts) + '</small>';
+          b.onclick = function () { finish(p.id); };
+          node.appendChild(b);
+        });
+      },
+    }).then(function (id) {
+      if (typeof id !== 'string' || !product(id)) return null;
+      D.setRecipe(m, id);
+      return id;
+    });
+  };
+  D.setRecipe = function (m, id) {
+    m.recipe = id; m._st = null; m._t = 0; m._t2 = 0;
+    dirty();
+    G.emit('machine:toggle', { item: m, on: m.on });       // Karte neu zeichnen, speichern
+  };
+
+  function setSt(m, st, text) {
+    if (m._st === st) return;
+    m._st = st; m._t = 0; m._t2 = 0;
+    if (text) hint(text);
+  }
+  function autosell(m, guest, p) {
+    var a = G.economy.appraise(guest);
+    if (!a.sellable || !a.product || a.product.id !== p.id) return false;
+    var total = u.r2(a.total * D.AUTO_SHARE);
+    G.chem.empty(guest);
+    G.economy.addMoney(total, 'auto');
+    m.made = (m.made || 0) + 1;
+    dirty();
+    G.emit('autosale', { total: total, lines: a.lines, item: guest, machine: m, product: a.product });
+    return true;
+  }
+
+  M.register('doser', {
+    deco: 'stirbar',
+    accepts: function (m, it) { var T = it ? G.ITEM_TYPES[it.type] : null; return !!T && T.kind === 'vessel'; },
+    env: function (m) { return m.on ? { stirring: 1 } : null; },
+    switchHit: function (m, lx, ly) { return lx > 14 && lx < 60 && ly > -24 && ly < 8; },
+    toggle: function (m) {
+      if (!product(m.recipe)) { D.pick(m).then(function (id) { if (id && !m.on) M.toggle(m.id); }); return false; }
+      return !m.on;
+    },
+    onPlace: function (m) { if (!product(m.recipe)) hint('Tippe den Abfüllautomaten an und wähle ein Rezept.'); },
+    tick: function (m, dt, guest) {
+      run(m, dt, guest);
+      if (m._st !== m._shown) { m._shown = m._st; G.emit('doser:state', { item: m }); }
+    },
+    actions: function (m) {
+      var p = product(m.recipe);
+      return [
+        { id: 'recipe', label: p ? 'Rezept' : 'Rezept wählen', icon: 'list', primary: !p, run: function () { D.pick(m); } },
+        { id: 'toggle', label: m.on ? 'Ausschalten' : 'Einschalten', icon: 'power', primary: !!p && !m.on, run: function () { return M.toggle(m.id); } },
+      ];
+    },
+  });
+  function run(m, dt, guest) {
+      m._pour = Math.max(0, (m._pour || 0) - dt * 5);
+      m._rpm = u.damp(m._rpm || 0, m.on ? 1 : 0, 3.5, dt);
+      if (!m.on) { m._st = 'off'; return; }
+      var p = product(m.recipe), plan = p ? D.plan(p) : null, i;
+      if (!plan) { m.on = false; m._st = 'off'; return; }
+      for (i = 0; i < plan.length; i++) if (!hasStock(plan[i].id)) {
+        setSt(m, 'norecipe', 'Dem Abfüllautomaten fehlt ' + G.SUB[plan[i].id].name + ' im Vorrat.'); return;
+      }
+      if (!guest || guest.state !== 'rest') { setSt(m, 'wait'); return; }
+      // Fremdes im Gefäß? Dann rührt er nichts hinein.
+      var c = guest.contents || [], ok = {};
+      for (i = 0; i < plan.length; i++) ok[plan[i].id] = true;
+      for (i = 0; i < c.length; i++) if (c[i] && c[i].amount > 0.05 && !ok[c[i].id]) {
+        setSt(m, 'blocked', 'Im Gefäß auf dem Abfüllautomaten ist etwas anderes als das Rezept. Leere es erst.'); return;
+      }
+      var target = G.chem.cap(guest) * D.FILL, budget = D.RATE * dt;
+      for (i = 0; i < plan.length; i++) {
+        var want = target * plan[i].frac, have = G.chem.amount(guest, plan[i].id);
+        if (have < want - 0.02) {
+          var got = G.chem.add(guest, plan[i].id, Math.min(budget, want - have), plan[i].phase);
+          if (got > 0) {
+            if (m._st !== 'dose') { m._st = 'dose'; m._t = 0; m._t2 = 0; }
+            m._pour = 1; m._pourSub = plan[i].id;
+            m._se = (m._se || 0) + dt;
+            if (m._se >= 0.25) { m._se = 0; G.emit('doser:pour', { item: m, guest: guest, sub: plan[i].id }); }
+            return;
+          }
+        }
+      }
+      var match = G.chem.matchProduct(guest);
+      if (match && match.id === p.id) {
+        if (m._st !== 'ready') {
+          m._st = 'ready'; m._t = 0;
+          if (!D.hasAutosell()) { m.made = (m.made || 0) + 1; G.emit('doser:ready', { item: m, guest: guest, product: p }); }
+        }
+        m._t += dt;
+        if (D.hasAutosell() && m._t > 1.2 && autosell(m, guest, p)) m._st = 'wait';
+        return;
+      }
+      if (m._st === 'stuck') return;
+      if (m._st !== 'mix') { m._st = 'mix'; m._t2 = 0; }
+      m._t2 += dt;
+      if (m._t2 > 45) setSt(m, 'stuck', p.name + ' gelingt in diesem Gefäß gerade nicht. Leere es und lass den Automaten neu beginnen.');
+  }
+
+  G.on('doser:ready', function (e) {
+    hint(e.product.name + ' ist fertig. Verkaufe den Inhalt' + (D.hasAutosell() ? '.' : ' – mit dem Verkaufsrohr aus dem Laden ginge das von allein.'));
+  });
+  G.on('autosale', function (e) {
+    if (e.machine._told) return;
+    e.machine._told = true;
+    if (G.ui && G.ui.toast) G.ui.toast('Automat: ' + e.product.name + ' verkauft · +' + u.money(e.total));
   });
 })(window.G = window.G || {});
 
@@ -8838,6 +9064,11 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
   G.on('reaction', onReaction);
   G.on('bang', onBang);
   G.on('sale', onSale);
+  G.on('autosale', function (p) {
+    var m = p && p.machine; if (!m) return;
+    F.emit('coins', m.x, m.y - 150, { n: 4, to: moneyTarget() });
+    F.emit('sparkle', m.x, m.y - 60, { n: 5, spread: 22 });
+  });
   G.on('boil', function (p) { if (p && p.item) { var s = spot(p.item); if (s.open) { F.emit('steam', s.x, s.my - 4, { n: 2, spread: s.hw }); F.emit('bubbles', s.x, s.y - 1, { n: 2, spread: s.hw }); } } });
   G.on('gas:escape', function (p) { if (p && p.item) { var s = spot(p.item); if (s.open) F.emit('gasbubbles', s.x, s.my - 2, { n: 2 }); } });
   G.on('overflow', function (p) {
@@ -8962,6 +9193,83 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   };
+})(window.G = window.G || {});
+
+
+/* ===================== 57-art-doser.js ===================== */
+/* ============================================================================
+ * 5e. GERÄTE ZEICHNEN · Abfüllautomat
+ *     Sockel mit Stellplatte, Säule mit Vorratstrichter, Ausleger mit Düse.
+ *     Lokale Koordinaten: Ursprung = Standmitte, y nach oben negativ.
+ * ========================================================================== */
+(function (G) {
+  'use strict';
+  var u = G.u, TAU = Math.PI * 2;
+  var A = G.art = G.art || {};
+  A.item = A.item || {};
+  var INK = '#16232b';
+  function vg(c, y0, y1, stops) { var g = c.createLinearGradient(0, y0, 0, y1); for (var i = 0; i < stops.length; i += 2) g.addColorStop(stops[i], stops[i + 1]); return g; }
+  function hg(c, x0, x1, stops) { var g = c.createLinearGradient(x0, 0, x1, 0); for (var i = 0; i < stops.length; i += 2) g.addColorStop(stops[i], stops[i + 1]); return g; }
+  function subColor(id) { var s = G.SUB && G.SUB[id]; return (s && typeof s.color === 'string' && s.color) || '#cfe9f5'; }
+
+  A.item.doser = function (c, m, t) {
+    var on = !!m.on, st = m._st || 'off', pour = m._pour || 0;
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    // Füße
+    c.fillStyle = '#1b1f22'; u.rr(c, -52, -4, 14, 4.6, 2); c.fill(); u.rr(c, 38, -4, 14, 4.6, 2); c.fill();
+    // Säule
+    c.fillStyle = hg(c, -62, -50, [0, '#8fa3ab', 0.45, '#e6eef0', 1, '#6c7d85']);
+    c.beginPath(); u.rr(c, -61, -160, 10, 150, 3); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke();
+    // Vorratstrichter
+    c.beginPath(); c.moveTo(-72, -176); c.lineTo(-40, -176); c.lineTo(-48, -156); c.lineTo(-64, -156); c.closePath();
+    c.fillStyle = vg(c, -176, -156, [0, '#f1ead8', 1, '#b9ae92']); c.fill(); c.stroke();
+    c.fillStyle = '#2f7f73'; c.fillRect(-70, -171, 28, 2.2);
+    // Ausleger mit Schlauch
+    c.fillStyle = vg(c, -156, -146, [0, '#eef3f4', 1, '#8a9aa1']);
+    c.beginPath(); u.rr(c, -56, -155, 62, 8, 3); c.fill(); c.stroke();
+    c.strokeStyle = '#2f7f73'; c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(-50, -156); c.quadraticCurveTo(-24, -170, 0, -155); c.stroke();
+    // Düse
+    c.strokeStyle = INK; c.lineWidth = 1.2;
+    c.fillStyle = '#39464d'; c.beginPath(); c.moveTo(-6, -147); c.lineTo(6, -147); c.lineTo(2.6, -137); c.lineTo(-2.6, -137); c.closePath(); c.fill(); c.stroke();
+    // Strahl beim Dosieren (liegt hinter dem Glas und scheint hindurch)
+    if (pour > 0.02) {
+      var col = subColor(m._pourSub), wob = Math.sin(t * 31) * 0.5;
+      c.globalAlpha = Math.min(1, pour) * 0.9;
+      c.strokeStyle = col; c.lineWidth = 3.2;
+      c.beginPath(); c.moveTo(0, -136); c.lineTo(wob, -40); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(-0.8, -136); c.lineTo(wob - 0.8, -40); c.stroke();
+      c.globalAlpha = 1;
+    }
+    // Sockel (emailliert) mit Stellplatte
+    c.beginPath(); c.moveTo(-60, -6); c.lineTo(-57, -22); c.quadraticCurveTo(-56.4, -25, -53, -25);
+    c.lineTo(53, -25); c.quadraticCurveTo(56.4, -25, 57, -22); c.lineTo(60, -6); c.closePath();
+    c.fillStyle = vg(c, -25, -4, [0, '#f1ead8', 0.5, '#d9d0b8', 1, '#9a917a']); c.fill();
+    c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke();
+    c.fillStyle = '#2f7f73'; c.fillRect(-59.4, -10.5, 118.8, 2.4);
+    c.fillStyle = vg(c, -31, -25, [0, '#fbfdfd', 0.55, '#cfd8dc', 1, '#7d8a90']);
+    c.beginPath(); u.rr(c, -50, -31, 100, 6, 2.6); c.fill(); c.stroke();
+    // Zustandslampe: aus · gelb (arbeitet) · grün (fertig) · rot (Problem)
+    var lamp = !on ? '#27463c' : (st === 'ready' ? '#8dffd0' : (st === 'blocked' || st === 'stuck' || st === 'norecipe' ? '#ff7a66' : '#ffd36b'));
+    if (on) {
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = u.alpha(lamp, 0.28 + 0.1 * Math.sin(t * 5)); c.beginPath(); c.arc(-34, -17, 8, 0, TAU); c.fill();
+      c.globalCompositeOperation = 'source-over';
+    }
+    c.fillStyle = lamp; c.beginPath(); c.arc(-34, -17, 3, 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.9; c.stroke();
+    // Schalter
+    c.fillStyle = '#20282d'; c.beginPath(); u.rr(c, 24, -22, 26, 11, 3); c.fill(); c.stroke();
+    c.fillStyle = on ? '#57d6a4' : '#7b868c'; c.beginPath(); u.rr(c, on ? 37 : 26, -20.4, 11, 7.8, 2.2); c.fill();
+    // Verkaufsrohr (nur mit Upgrade)
+    if (G.doser && G.doser.hasAutosell()) {
+      c.strokeStyle = '#b98a3a'; c.lineWidth = 4.5;
+      c.beginPath(); c.moveTo(58, -14); c.quadraticCurveTo(68, -14, 68, -2); c.stroke();
+      c.strokeStyle = 'rgba(255,240,200,0.6)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(58, -15.4); c.quadraticCurveTo(66.6, -15.4, 66.6, -2); c.stroke();
+    }
+  };
+  A.item.doser.path = function (c) { u.rr(c, -62, -31, 124, 30, 6); c.rect(-62, -176, 12, 150); c.rect(-56, -156, 62, 9); };
 })(window.G = window.G || {});
 
 
@@ -9631,7 +9939,7 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
         h('span', { class: 'state', text: hasContents && !d.infinite ? d.stateLabel : (T.kind === 'machine' ? (T.switchable === false ? 'bereit' : item.on ? 'eingeschaltet' : 'ausgeschaltet') : '') }),
         h('button', { class: 'xbtn', type: 'button', 'aria-label': 'Auswahl aufheben', html: ui.icon('close'), onclick: function () { G.world.select(null); } })));
     if (hasContents) inner.appendChild(contentChips(d));
-    else if (T.desc) inner.appendChild(h('div', { class: 'card-note', text: T.desc }));
+    else if (T.desc) inner.appendChild(h('div', { class: 'card-note', text: item.type === 'doser' && G.doser ? G.doser.status(item) : T.desc }));
     var row = h('div', { class: 'actions' });
     if (ui.picking && ui.picking.from === item.id) {
       inner.appendChild(h('div', { class: 'card-note', html: '<b>Wohin damit?</b> Tippe das Zielgefäß an.' }));
@@ -9695,6 +10003,7 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     G.on('item:remove', function (p) { var it = itemFrom(p); if (cardItem && it && it.id === cardItem.id) { cardItem = null; renderCard(); } });
     G.on('contents', function (p) { var it = itemFrom(p); if (cardItem && it && it.id === cardItem.id) scheduleCard(); });
     G.on('machine:toggle', function () { if (cardItem) renderCard(); });
+    G.on('doser:state', function (p) { if (cardItem && p && p.item && cardItem.id === p.item.id) renderCard(); });
     G.on('item:grab', function () {
       if (ui.picking) { ui.picking = null; if (cardItem) renderCard(); }
       // Beim Ziehen die Karte ausblenden: Verkaufskiste und Ausguss darunter bleiben sichtbar.
@@ -11775,7 +12084,7 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     G.on('item:grab', onGrab); G.on('item:drop', onDrop);
     G.on('pour:start', onPourStart); G.on('pour:stop', onPourStop); G.on('contents', onContents);
     G.on('stir', onStir); G.on('reaction', onReaction); G.on('bang', onBang); G.on('overflow', onOverflow);
-    G.on('sale', onSale); G.on('money', onMoney); G.on('purchase', onPurchase);
+    G.on('sale', onSale); G.on('autosale', onSale); G.on('money', onMoney); G.on('purchase', onPurchase);
     G.on('discovery', onDiscovery); G.on('level', onLevel);
     G.on('full', nope); G.on('hint', onHint);
     G.on('ui:tap', onTap); G.on('sheet:open', onOpen); G.on('sheet:close', onClose);
