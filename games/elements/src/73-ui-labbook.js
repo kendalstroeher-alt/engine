@@ -116,13 +116,29 @@
     if (!tabSet && hasOrders) { tab = 'ord'; tabSet = true; }
     if (tab === 'ord' && !hasOrders) tab = 'rx';
     var tabs = h('div', { class: 'tabs', style: 'padding:0 0 10px' });
-    (hasOrders ? [['ord', 'Aufträge']] : []).concat([['rx', 'Vorgänge'], ['prod', 'Produkte'], ['sub', 'Stoffe']]).forEach(function (t) {
+    (hasOrders ? [['ord', 'Aufträge']] : []).concat([['rx', 'Vorgänge'], ['prod', 'Produkte'], ['sub', 'Stoffe'], ['ach', 'Erfolge']]).forEach(function (t) {
       tabs.appendChild(h('button', { type: 'button', class: 'fchip' + (tab === t[0] ? ' on' : ''), text: t[1], onclick: function () { tab = t[0]; ui.refreshSheet('labbook'); body.scrollTop = 0; } }));
     });
+    body.appendChild(h('button', { class: 'btn hb-open', type: 'button', html: ui.icon('list') + '<span>Handbuch: alle Reaktionen und Rezepte</span>', onclick: function () { ui.openSheet('handbook'); } }));
     body.appendChild(tabs);
 
     if (tab === 'ord') {
       renderOrders(body);
+    } else if (tab === 'ach') {
+      var al = G.achievements ? G.achievements.list() : [], got = al.filter(function (a) { return a.done; }).length;
+      progress(body, got, al.length, 'Erfolgen geschafft');
+      al.sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0) || b.progress - a.progress; }).forEach(function (a) {
+        var e = h('div', { class: 'entry ach' + (a.done ? ' done' : '') },
+          h('h4', null, h('span', { text: (a.done ? '★ ' : '') + a.name }), a.reward > 0 ? h('small', { text: (a.done ? 'erhalten: ' : 'Belohnung: ') + u.money(a.reward) }) : null),
+          h('p', { text: a.text }));
+        if (!a.done) {
+          var pl = h('div', { class: 'progress-line', style: 'margin:6px 0 0' }, h('span', { text: a.have + ' von ' + a.need }), h('div', { class: 'bar' }, h('i')));
+          pl.querySelector('i').style.width = Math.round(100 * a.progress) + '%';
+          e.appendChild(pl);
+        }
+        body.appendChild(e);
+      });
+      if (G.state.mode === 'creative') body.appendChild(h('p', { class: 'muted', text: 'Im Kreativmodus werden Erfolge gezählt, aber nicht mit Geld belohnt.' }));
     } else if (tab === 'rx') {
       var done = disc('reactions'), all = G.REACTIONS || [];
       var found = all.filter(function (r) { return done[r.id]; }).sort(function (a, b) { return done[b.id] - done[a.id]; });
@@ -169,6 +185,11 @@
   G.on('order:progress', function (p) {
     ui.toast('Auftrag: ' + u.fmt(p.order.have) + ' von ' + u.units(p.order.need) + ' ' + p.order.name + ' geliefert.', { kind: 'good', ms: 3200 });
     if (ui.currentSheet() === 'labbook') ui.refreshSheet('labbook');
+  });
+  G.on('achievement', function (p) {
+    if (p.quiet) { ui.toast(p.count + (p.count === 1 ? ' Erfolg' : ' Erfolge') + ' freigeschaltet' + (p.reward > 0 ? ' · +' + u.money(p.reward) : '') + '. Schau ins Laborbuch.', { kind: 'good', ms: 4200 }); }
+    else ui.discovery({ eyebrow: 'Erfolg', icon: 'star', title: p.ach.name, text: p.ach.text, bonus: p.reward > 0 ? p.reward : 0, bonusText: 'Belohnung', ms: 4600 });
+    if (ui.currentSheet() === 'labbook') ui.refreshSheet('labbook'); else ui.badge('hud-book', true);
   });
   G.on('order:new', function () { if (ui.currentSheet() !== 'labbook') ui.badge('hud-book', true); });
   G.on('state:load', function () { tabSet = false; tab = 'rx'; });

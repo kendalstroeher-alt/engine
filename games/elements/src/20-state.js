@@ -284,7 +284,7 @@
       items: [], nextId: 1,
       owned: { stock: {}, upgrades: {}, shop: {}, tools: { rod: true, spoon: true }, decor: {} },
       discoveries: { substances: {}, reactions: {}, products: {}, elements: {} },
-      decals: [], orders: [],
+      decals: [], orders: [], achievements: {}, stats: {},
       tutorial: { step: 0, done: false, off: mode === 'creative' },
       settings: SETTINGS,
     };
@@ -346,7 +346,7 @@
 
   /* ---- Laden: beliebiges Objekt -> geprüfter Zustand -------------------------------- */
   var TOP_KEYS = { v: 1, mode: 1, money: 1, totalEarned: 1, level: 1, world: 1, cam: 1, items: 1, nextId: 1, owned: 1,
-    discoveries: 1, decals: 1, orders: 1, tutorial: 1, settings: 1, savedAt: 1 };
+    discoveries: 1, decals: 1, orders: 1, achievements: 1, stats: 1, tutorial: 1, settings: 1, savedAt: 1 };
   /** Übernimmt unbekannte, JSON-taugliche Felder von src nach dst (bekannte Felder von dst bleiben unberührt). */
   function keepExtras(src, dst) {
     if (!u.isObj(src)) return;
@@ -446,6 +446,13 @@
     var decals = jsonSafe(raw.decals), orders = jsonSafe(raw.orders);
     st.decals = Array.isArray(decals) ? decals.filter(u.isObj).slice(-120) : [];
     st.orders = Array.isArray(orders) ? orders.filter(u.isObj).slice(0, 20) : [];
+    var ach = jsonSafe(raw.achievements), stats = jsonSafe(raw.stats), k;
+    st.achievements = {}; st.stats = {};
+    if (u.isObj(ach)) for (k in ach) if (u.isNum(ach[k]) && ach[k] > 0) st.achievements[k] = ach[k];
+    if (u.isObj(stats)) for (k in stats) {
+      if (u.isNum(stats[k]) && stats[k] >= 0) st.stats[k] = stats[k];
+      else if (k === 'flames' && u.isObj(stats[k])) { st.stats.flames = {}; for (var f in stats[k]) if (stats[k][f]) st.stats.flames[f] = 1; }
+    }
     var t = u.isObj(raw.tutorial) ? raw.tutorial : null;
     if (t) {
       // step ist laut Spezifikation eine Zahl; eine kurze Kennung wird ebenfalls geduldet

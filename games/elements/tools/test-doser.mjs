@@ -83,7 +83,7 @@ export default async ({ page, h }) => {
     G.dev.ff(40);
     return { bought: b.ok, one, sales: T.ev.filter((e) => e === 'autosale').length, done: T.ev.includes('order:done'), made: m.made, on: m.on, share: G.doser.AUTO_SHARE };
   });
-  ok(r.bought && r.one.sales === 1 && Math.abs(r.one.money - 90 * 0.15 * 0.4) < 0.05, 'Verkaufsrohr: 1. Verkauf bringt 40 % (' + r.one.money.toFixed(2) + ' €)');
+  ok(r.bought && r.one.sales === 1 && Math.abs(r.one.money - 90 * 0.15 * 0.4 - 40) < 0.05, 'Verkaufsrohr: 1. Verkauf bringt 40 % (5,40 €) plus 40 € für den Erfolg „Läuft von allein“ (' + r.one.money.toFixed(2) + ' €)');
   ok(r.one.order > 89.5 && r.one.order < 90.5 && r.done, 'Automatische Verkäufe zählen für Aufträge (' + r.one.order + ' von 100, danach erfüllt: ' + r.done + ')');
   ok(r.sales >= 2 && r.on, 'Läuft im Kreis weiter (' + r.sales + ' Verkäufe)');
 

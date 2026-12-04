@@ -440,6 +440,23 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
   .toast { font-size: 16px; }
 }
 
+/* ---- Erfolge ---- */
+.entry.ach.done { background: #fff3cf; box-shadow: inset 0 0 0 1.5px rgba(224, 138, 0, .45); }
+.entry.ach.done h4 span { color: #8a5a00; }
+
+/* ---- Handbuch ---- */
+#app .hb-search { width: 100%; box-sizing: border-box; min-height: 44px; margin: 0 0 10px; padding: 8px 14px; border-radius: 14px; border: 0; font: 500 16px/1.2 var(--f-body); color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); -webkit-user-select: text; user-select: text; }
+.hb-box h3 { margin: 14px 2px 8px; font: 700 15px/1.2 var(--f-display); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); }
+.entry.hb.known { box-shadow: inset 0 0 0 1.5px rgba(47, 158, 119, .45); }
+.entry.hb.known h4 small { color: #0d5c3d; }
+.hb-list { margin: 6px 0; font-size: 14px; }
+.hb-list > b, .hb-line b { font: 700 12px/1.3 var(--f-display); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); }
+.hb-row { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; }
+.hb-row i { flex: none; width: 16px; text-align: center; font-style: normal; font-weight: 700; color: var(--ink-soft); }
+.hb-row.have i { color: #1f8f66; }
+.entry .hb-line { font-size: 14px; }
+#app .btn.hb-open { width: 100%; margin: 0 0 10px; justify-content: center; }
+
 
 </style>
 </head>
@@ -2944,7 +2961,7 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
       items: [], nextId: 1,
       owned: { stock: {}, upgrades: {}, shop: {}, tools: { rod: true, spoon: true }, decor: {} },
       discoveries: { substances: {}, reactions: {}, products: {}, elements: {} },
-      decals: [], orders: [],
+      decals: [], orders: [], achievements: {}, stats: {},
       tutorial: { step: 0, done: false, off: mode === 'creative' },
       settings: SETTINGS,
     };
@@ -3006,7 +3023,7 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
 
   /* ---- Laden: beliebiges Objekt -> geprüfter Zustand -------------------------------- */
   var TOP_KEYS = { v: 1, mode: 1, money: 1, totalEarned: 1, level: 1, world: 1, cam: 1, items: 1, nextId: 1, owned: 1,
-    discoveries: 1, decals: 1, orders: 1, tutorial: 1, settings: 1, savedAt: 1 };
+    discoveries: 1, decals: 1, orders: 1, achievements: 1, stats: 1, tutorial: 1, settings: 1, savedAt: 1 };
   /** Übernimmt unbekannte, JSON-taugliche Felder von src nach dst (bekannte Felder von dst bleiben unberührt). */
   function keepExtras(src, dst) {
     if (!u.isObj(src)) return;
@@ -3106,6 +3123,13 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     var decals = jsonSafe(raw.decals), orders = jsonSafe(raw.orders);
     st.decals = Array.isArray(decals) ? decals.filter(u.isObj).slice(-120) : [];
     st.orders = Array.isArray(orders) ? orders.filter(u.isObj).slice(0, 20) : [];
+    var ach = jsonSafe(raw.achievements), stats = jsonSafe(raw.stats), k;
+    st.achievements = {}; st.stats = {};
+    if (u.isObj(ach)) for (k in ach) if (u.isNum(ach[k]) && ach[k] > 0) st.achievements[k] = ach[k];
+    if (u.isObj(stats)) for (k in stats) {
+      if (u.isNum(stats[k]) && stats[k] >= 0) st.stats[k] = stats[k];
+      else if (k === 'flames' && u.isObj(stats[k])) { st.stats.flames = {}; for (var f in stats[k]) if (stats[k][f]) st.stats.flames[f] = 1; }
+    }
     var t = u.isObj(raw.tutorial) ? raw.tutorial : null;
     if (t) {
       // step ist laut Spezifikation eine Zahl; eine kurze Kennung wird ebenfalls geduldet
@@ -5307,6 +5331,112 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
   G.on('mode', refresh);
   G.on('level', refresh);
   G.on('purchase', refresh);
+})(window.G = window.G || {});
+
+
+/* ===================== 37-achievements.js ===================== */
+/* ============================================================================
+ * 9b. ERFOLGE (G.achievements)
+ *     Ziele mit kleiner Belohnung. Gezählt wird nur, was wirklich passiert ist:
+ *     Entdeckungen aus dem Laborbuch, echte Verkäufe, erfüllte Aufträge.
+ *     Zähler stehen in state.stats, Geschafftes in state.achievements.
+ *     Im Kreativmodus gibt es kein Geld dafür.
+ * ========================================================================== */
+(function (G) {
+  'use strict';
+  var A = G.achievements = {};
+  function S() { return G.state; }
+  function stats() { var s = S(); if (!s.stats || typeof s.stats !== 'object') s.stats = {}; return s.stats; }
+  function got() { var s = S(); if (!s.achievements || typeof s.achievements !== 'object') s.achievements = {}; return s.achievements; }
+  function count(kind) { var d = S().discoveries && S().discoveries[kind]; return d ? Object.keys(d).length : 0; }
+  function stat(k) { return +stats()[k] || 0; }
+  function flames() { var f = stats().flames; return f ? Object.keys(f).length : 0; }
+  function devices() {
+    var seen = {}, n = 0, l = S().items || [];
+    for (var i = 0; i < l.length; i++) { var T = G.ITEM_TYPES[l[i].type]; if (T && T.kind === 'machine' && !seen[T.id]) { seen[T.id] = 1; n++; } }
+    return n;
+  }
+  function crystalProducts() {
+    var d = (S().discoveries && S().discoveries.products) || {}, n = 0;
+    (G.PRODUCTS || []).forEach(function (p) { if (d[p.id] && p.recipe.some(function (r) { return r.phase === 'crystal'; })) n++; });
+    return n;
+  }
+  function furnaceReactions() {
+    var d = (S().discoveries && S().discoveries.reactions) || {}, n = 0;
+    (G.REACTIONS || []).forEach(function (r) { if (d[r.id] && r.where === 'furnace') n++; });
+    return n;
+  }
+
+  /* id, Name, Text, Ziel, Belohnung in €, Zähler */
+  var LIST = [
+    ['sale1', 'Erstes Geld', 'Verkaufe dein erstes Produkt über die Kiste.', 1, 5, function () { return stat('sales'); }],
+    ['sale25', 'Stammlieferant', 'Verkaufe 25-mal von Hand.', 25, 60, function () { return stat('sales'); }],
+    ['prod5', 'Kleines Sortiment', 'Stelle 5 verschiedene Produkte her.', 5, 20, function () { return count('products'); }],
+    ['prod12', 'Großes Sortiment', 'Stelle 12 verschiedene Produkte her.', 12, 80, function () { return count('products'); }],
+    ['prodAll', 'Alles im Angebot', 'Stelle jedes Produkt des Spiels einmal her.', function () { return (G.PRODUCTS || []).length; }, 300, function () { return count('products'); }],
+    ['rx5', 'Neugierig', 'Entdecke 5 Vorgänge.', 5, 15, function () { return count('reactions'); }],
+    ['rx20', 'Forschergeist', 'Entdecke 20 Vorgänge.', 20, 70, function () { return count('reactions'); }],
+    ['rx50', 'Laborprofi', 'Entdecke 50 Vorgänge.', 50, 250, function () { return count('reactions'); }],
+    ['el10', 'Elementesammler', 'Untersuche 10 Elemente aus dem Periodensystem.', 10, 10, function () { return count('elements'); }],
+    ['el50', 'Halbe Tafel', 'Untersuche 50 Elemente.', 50, 60, function () { return count('elements'); }],
+    ['el118', 'Die ganze Tafel', 'Untersuche alle 118 Elemente.', 118, 250, function () { return count('elements'); }],
+    ['ord1', 'Zufriedener Kunde', 'Erfülle deinen ersten Auftrag.', 1, 10, function () { return stat('orders'); }],
+    ['ord10', 'Guter Ruf', 'Erfülle 10 Aufträge.', 10, 80, function () { return stat('orders'); }],
+    ['ord30', 'Stadtbekannt', 'Erfülle 30 Aufträge.', 30, 250, function () { return stat('orders'); }],
+    ['crystal', 'Kristallzüchter', 'Züchte Kristalle durch Eindampfen und verkaufe sie.', 1, 25, crystalProducts],
+    ['flame3', 'Feuerwerker', 'Sieh 3 verschiedene Flammenfarben am Brenner.', 3, 40, flames],
+    ['bang', 'Bumm!', 'Lass es einmal richtig knallen.', 1, 25, function () { return stat('bangs'); }],
+    ['alloy', 'Metallgießer', 'Schmilz im Ofen eine Legierung zusammen.', 1, 60, furnaceReactions],
+    ['auto1', 'Läuft von allein', 'Lass den Abfüllautomaten zum ersten Mal selbst verkaufen.', 1, 40, function () { return stat('autosales'); }],
+    ['auto50', 'Kleine Fabrik', 'Lass den Automaten 50-mal verkaufen.', 50, 150, function () { return stat('autosales'); }],
+    ['dev4', 'Gut ausgestattet', 'Stelle 4 verschiedene Geräte in dein Labor.', 4, 80, devices],
+    ['earn1000', 'Vierstellig', 'Verdiene insgesamt 1.000 €.', 1000, 50, function () { return Math.floor(S().totalEarned || 0); }],
+    ['level5', 'Aufgestiegen', 'Erreiche Stufe 5.', 5, 120, function () { return G.economy ? G.economy.levelInfo().level : 1; }],
+  ];
+  function need(a) { return typeof a[3] === 'function' ? a[3]() : a[3]; }
+
+  /** Alle Erfolge als Anzeigeobjekte. */
+  A.list = function () {
+    var g = got();
+    return LIST.map(function (a) {
+      var n = need(a), have = Math.min(n, Math.max(0, a[5]() || 0));
+      return { id: a[0], name: a[1], text: a[2], need: n, have: have, reward: a[4], done: !!g[a[0]], progress: g[a[0]] ? 1 : (n > 0 ? have / n : 0) };
+    });
+  };
+
+  var busy = false;
+  /** Prüft alle Ziele. quiet: mehrere auf einmal nur als eine Meldung (beim Laden alter Spielstände). */
+  A.check = function (quiet) {
+    if (busy || !S()) return 0;
+    busy = true;
+    var g = got(), fresh = [], sum = 0, tycoon = S().mode !== 'creative', i;
+    try {
+      for (i = 0; i < LIST.length; i++) {
+        var a = LIST[i];
+        if (g[a[0]] || !((a[5]() || 0) >= need(a)) || !(need(a) > 0)) continue;
+        g[a[0]] = Date.now();
+        var reward = tycoon ? a[4] : 0;
+        fresh.push({ ach: { id: a[0], name: a[1], text: a[2] }, reward: reward }); sum += reward;
+      }
+      if (fresh.length) {
+        if (G.save) G.save.dirty = true;
+        if (sum > 0 && G.economy) G.economy.addMoney(sum, 'achievement');
+        if (quiet && fresh.length > 1) G.emit('achievement', { quiet: true, count: fresh.length, reward: sum });
+        else fresh.forEach(function (f) { G.emit('achievement', f); });
+      }
+    } finally { busy = false; }
+    return fresh.length;
+  };
+
+  function bump(k) { return function () { var s = stats(); s[k] = (+s[k] || 0) + 1; if (G.save) G.save.dirty = true; A.check(); }; }
+  G.on('sale', function (p) { if (p && p.total > 0) bump('sales')(); });
+  G.on('autosale', bump('autosales'));
+  G.on('order:done', bump('orders'));
+  G.on('bang', bump('bangs'));
+  G.on('flame:test', function (p) { var s = stats(); s.flames = s.flames || {}; if (p && p.sym) s.flames[p.sym] = 1; A.check(); });
+  ['discovery', 'level', 'purchase', 'money'].forEach(function (e) { G.on(e, function () { A.check(); }); });
+  G.on('boot', function () { A.check(true); });
+  G.on('state:load', function () { A.check(true); });
 })(window.G = window.G || {});
 
 
@@ -10566,13 +10696,29 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     if (!tabSet && hasOrders) { tab = 'ord'; tabSet = true; }
     if (tab === 'ord' && !hasOrders) tab = 'rx';
     var tabs = h('div', { class: 'tabs', style: 'padding:0 0 10px' });
-    (hasOrders ? [['ord', 'Aufträge']] : []).concat([['rx', 'Vorgänge'], ['prod', 'Produkte'], ['sub', 'Stoffe']]).forEach(function (t) {
+    (hasOrders ? [['ord', 'Aufträge']] : []).concat([['rx', 'Vorgänge'], ['prod', 'Produkte'], ['sub', 'Stoffe'], ['ach', 'Erfolge']]).forEach(function (t) {
       tabs.appendChild(h('button', { type: 'button', class: 'fchip' + (tab === t[0] ? ' on' : ''), text: t[1], onclick: function () { tab = t[0]; ui.refreshSheet('labbook'); body.scrollTop = 0; } }));
     });
+    body.appendChild(h('button', { class: 'btn hb-open', type: 'button', html: ui.icon('list') + '<span>Handbuch: alle Reaktionen und Rezepte</span>', onclick: function () { ui.openSheet('handbook'); } }));
     body.appendChild(tabs);
 
     if (tab === 'ord') {
       renderOrders(body);
+    } else if (tab === 'ach') {
+      var al = G.achievements ? G.achievements.list() : [], got = al.filter(function (a) { return a.done; }).length;
+      progress(body, got, al.length, 'Erfolgen geschafft');
+      al.sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0) || b.progress - a.progress; }).forEach(function (a) {
+        var e = h('div', { class: 'entry ach' + (a.done ? ' done' : '') },
+          h('h4', null, h('span', { text: (a.done ? '★ ' : '') + a.name }), a.reward > 0 ? h('small', { text: (a.done ? 'erhalten: ' : 'Belohnung: ') + u.money(a.reward) }) : null),
+          h('p', { text: a.text }));
+        if (!a.done) {
+          var pl = h('div', { class: 'progress-line', style: 'margin:6px 0 0' }, h('span', { text: a.have + ' von ' + a.need }), h('div', { class: 'bar' }, h('i')));
+          pl.querySelector('i').style.width = Math.round(100 * a.progress) + '%';
+          e.appendChild(pl);
+        }
+        body.appendChild(e);
+      });
+      if (G.state.mode === 'creative') body.appendChild(h('p', { class: 'muted', text: 'Im Kreativmodus werden Erfolge gezählt, aber nicht mit Geld belohnt.' }));
     } else if (tab === 'rx') {
       var done = disc('reactions'), all = G.REACTIONS || [];
       var found = all.filter(function (r) { return done[r.id]; }).sort(function (a, b) { return done[b.id] - done[a.id]; });
@@ -10619,6 +10765,11 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
   G.on('order:progress', function (p) {
     ui.toast('Auftrag: ' + u.fmt(p.order.have) + ' von ' + u.units(p.order.need) + ' ' + p.order.name + ' geliefert.', { kind: 'good', ms: 3200 });
     if (ui.currentSheet() === 'labbook') ui.refreshSheet('labbook');
+  });
+  G.on('achievement', function (p) {
+    if (p.quiet) { ui.toast(p.count + (p.count === 1 ? ' Erfolg' : ' Erfolge') + ' freigeschaltet' + (p.reward > 0 ? ' · +' + u.money(p.reward) : '') + '. Schau ins Laborbuch.', { kind: 'good', ms: 4200 }); }
+    else ui.discovery({ eyebrow: 'Erfolg', icon: 'star', title: p.ach.name, text: p.ach.text, bonus: p.reward > 0 ? p.reward : 0, bonusText: 'Belohnung', ms: 4600 });
+    if (ui.currentSheet() === 'labbook') ui.refreshSheet('labbook'); else ui.badge('hud-book', true);
   });
   G.on('order:new', function () { if (ui.currentSheet() !== 'labbook') ui.badge('hud-book', true); });
   G.on('state:load', function () { tabSet = false; tab = 'rx'; });
@@ -10928,6 +11079,182 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     ui.discovery({ eyebrow: 'Flammenfärbung', icon: 'flame', title: p.name + ' färbt die Flamme ' + p.word, label: 'known', ms: 5200,
       text: 'Manche Elemente leuchten in der Flamme in ihrer eigenen Farbe. So entstehen auch die Farben im Feuerwerk.' });
   });
+})(window.G = window.G || {});
+
+
+/* ===================== 77-ui-handbook.js ===================== */
+/* ============================================================================
+ * 8f. OBERFLÄCHE · Handbuch
+ *     Nachschlagewerk für alles, was im Spiel modelliert ist: jeder Vorgang
+ *     (was hinein muss, welches Gerät, was entsteht), jedes Rezept, jedes Gerät.
+ *     Alles wird aus den Spieldaten erzeugt – das Handbuch kann nichts
+ *     versprechen, was die Chemie des Spiels nicht kann.
+ * ========================================================================== */
+(function (G) {
+  'use strict';
+  var u = G.u, ui = G.ui;
+  if (!ui || !ui.registerSheet) return;
+  var st = { q: '', f: 'all' };
+  var PH = { liquid: 'flüssig', solid: 'fest', dissolved: 'gelöst', gas: 'Gas', crystal: 'Kristalle' };
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function sub(id) { return G.SUB[id] || null; }
+  function name(id) { var s = sub(id); return s ? s.name : id; }
+  function disc(kind) { return (G.state.discoveries && G.state.discoveries[kind]) || {}; }
+  function phases(p) { return Array.isArray(p) ? p : (p ? [p] : []); }
+  function inLab(id) { return (G.state.items || []).some(function (i) { return i.type === 'stock' && i.sub === id; }); }
+  function shopFor(id) { return (G.SHOP || []).filter(function (e) { return e.gives && e.gives.stock === id; })[0] || null; }
+  function madeBy(id) { return (G.REACTIONS || []).filter(function (r) { return (r.outputs || []).some(function (o) { return o.id === id; }); })[0] || null; }
+  function hasDevice(w) { return !!(G.orders && G.orders.hasDevice(w)); }
+
+  /** Woher bekommt man diesen Stoff? { text, have } */
+  function source(id) {
+    var s = sub(id);
+    if (!s) return { text: 'unbekannt', have: false };
+    if (inLab(id)) return { text: 'steht im Regal', have: true };
+    var e = shopFor(id);
+    if (e) return { text: 'Laden: ' + u.money(e.price) + ' ab Stufe ' + e.level, have: false };
+    if (s.kind === 'element') return { text: 'Probe aus dem Periodensystem', have: true };
+    var r = madeBy(id);
+    if (r) return { text: 'entsteht bei „' + r.name + '“', have: !!disc('substances')[id] };
+    return { text: 'entsteht im Versuch', have: !!disc('substances')[id] };
+  }
+  /** Was der Vorgang außer den Stoffen braucht: [{ text, have }] */
+  function conditions(r) {
+    var n = r.needs || {}, out = [];
+    if (r.where === 'chamber') out.push({ text: 'Reaktionskammer', have: hasDevice('chamber') });
+    if (r.where === 'furnace') out.push({ text: 'Schmelzofen (Stoffe in die feuerfeste Schale)', have: hasDevice('furnace') });
+    if (n.spark) out.push({ text: 'Zündfunke: in der Kammer auf „Zünden“ tippen', have: hasDevice('spark') });
+    if (n.flame) out.push({ text: 'offene Flamme: Brenner', have: hasDevice('flame') });
+    if (n.minTemp) out.push({ text: 'Wärme (mindestens ' + Math.round(n.minTemp) + ' °C im Spiel): Heizplatte oder Brenner', have: hasDevice('heat') || hasDevice('furnace') });
+    if (n.stir) out.push({ text: 'Rühren: Glasstab oder Magnetrührer', have: true });
+    if (r.catalysts && r.catalysts.length) out.push({ text: 'Helfer im Gefäß: ' + r.catalysts.map(function (c) { return name(c.id); }).join(', '), have: r.catalysts.every(function (c) { return source(c.id).have; }) });
+    if (!out.length) out.push({ text: 'einfach im Gefäß zusammengeben', have: true });
+    return out;
+  }
+  function canDo(r) {
+    return (r.inputs || []).every(function (i) { return source(i.id).have; }) && conditions(r).every(function (c) { return c.have; });
+  }
+  function line(label, text) { var p = el('p', 'hb-line'); p.appendChild(el('b', null, label + ' ')); p.appendChild(document.createTextNode(text)); return p; }
+  function list(label, rows) {
+    var w = el('div', 'hb-list'); w.appendChild(el('b', null, label));
+    rows.forEach(function (r) { var d = el('div', 'hb-row' + (r.have ? ' have' : '')); d.appendChild(el('i', null, r.have ? '✓' : '·')); d.appendChild(el('span', null, r.text)); w.appendChild(d); });
+    return w;
+  }
+
+  function rxCard(r) {
+    var known = !!disc('reactions')[r.id], ready = canDo(r);
+    var e = el('div', 'entry hb' + (known ? ' known' : ''));
+    var h4 = el('h4'); h4.appendChild(el('span', null, r.name));
+    h4.appendChild(el('small', null, known ? '✓ schon entdeckt' : (ready ? 'jetzt möglich' : 'noch nicht entdeckt')));
+    e.appendChild(h4);
+    if (r.eq) e.appendChild(el('div', 'eq', r.eq));
+    e.appendChild(list('Du brauchst', (r.inputs || []).map(function (i) {
+      var s = source(i.id), ph = phases(i.phase).map(function (p) { return PH[p] || p; }).join(' oder ');
+      return { text: name(i.id) + (ph ? ' (' + ph + ')' : '') + ' – ' + s.text, have: s.have };
+    })));
+    e.appendChild(list('So geht es', conditions(r)));
+    e.appendChild(line('Es entsteht:', (r.outputs || []).map(function (o) { return name(o.id) + (phases(o.phase)[0] === 'gas' ? ' (Gas)' : ''); }).join(', ') || '–'));
+    if (r.text) e.appendChild(el('p', null, r.text));
+    var row = el('div', 'row'); row.innerHTML = ui.labelChip(r.label) + (r.bonus > 0 && !known && G.state.mode !== 'creative' ? '<span class="lbl plain">Entdeckerbonus ' + u.esc(u.money(r.bonus)) + '</span>' : '');
+    e.appendChild(row);
+    return e;
+  }
+  function prodCard(p) {
+    var known = !!disc('products')[p.id], crystal = p.recipe.some(function (r) { return phases(r.phase || r.phases)[0] === 'crystal'; });
+    var e = el('div', 'entry hb' + (known ? ' known' : ''));
+    var h4 = el('h4'); h4.appendChild(el('span', null, p.name));
+    h4.appendChild(el('small', null, (known ? '✓ schon verkauft · ' : '') + u.money(p.valuePerUnit || 0) + ' je Einheit'));
+    e.appendChild(h4);
+    e.appendChild(list('Rezept', p.recipe.map(function (r) {
+      var s = source(r.id), ph = phases(r.phase || r.phases).map(function (x) { return PH[x] || x; }).join(' oder ');
+      return { text: 'mindestens ' + Math.round((r.minFrac || 0) * 100) + ' % ' + name(r.id) + (ph ? ' (' + ph + ')' : '') + ' – ' + s.text, have: s.have };
+    })));
+    var how = crystal ? 'Erst die Lösung herstellen, dann auf der Heizplatte eindampfen, bis nur Kristalle übrig sind.'
+      : p.recipe.some(function (r) { return (r.phase || '') === 'dissolved'; }) ? 'Zusammengeben und rühren, bis alles gelöst ist.' : 'In diesem Verhältnis zusammengeben.';
+    e.appendChild(line('So geht es:', how + (p.clean ? ' Es darf nichts anderes im Gefäß sein.' : '')));
+    if (G.doser && G.doser.plan(p) && p.recipe.every(function (r) { return shopFor(r.id) || inLab(r.id); })) e.appendChild(line('Automat:', 'Der Abfüllautomat kann dieses Rezept, sobald du es einmal selbst verkauft hast.'));
+    if (p.text) e.appendChild(el('p', null, p.text));
+    var row = el('div', 'row'); row.innerHTML = ui.labelChip(p.label); e.appendChild(row);
+    return e;
+  }
+  function deviceCard(T) {
+    var shop = (G.SHOP || []).filter(function (s) { return s.gives && s.gives.item === T.id; })[0];
+    var have = (G.state.items || []).some(function (i) { return i.type === T.id; });
+    var e = el('div', 'entry hb' + (have ? ' known' : ''));
+    var h4 = el('h4'); h4.appendChild(el('span', null, T.name));
+    h4.appendChild(el('small', null, have ? '✓ steht im Labor' : (shop ? 'Laden: ' + u.money(shop.price) + ' ab Stufe ' + shop.level : '')));
+    e.appendChild(h4);
+    e.appendChild(el('p', null, T.desc || ''));
+    var n = (G.REACTIONS || []).filter(function (r) {
+      var q = r.needs || {};
+      return (T.device && r.where === T.device) || (T.provides || []).some(function (p) { return (p === 'heat' && q.minTemp) || (p === 'flame' && q.flame) || (p === 'spark' && q.spark); });
+    }).length;
+    if (n) e.appendChild(line('Wofür:', n + ' Vorgänge im Handbuch brauchen so ein Gerät.'));
+    return e;
+  }
+  var BASICS = [
+    ['Gießen und Geben', 'Zieh einen Vorrat über ein Gefäß und halte ihn dort – oder tippe erst den Vorrat an, dann „Hineingeben“ und das Zielgefäß. Vorräte im Regal gehen nie aus.'],
+    ['Rühren', 'Zieh den Glasstab aus der Leiste ins Gefäß und bewege ihn. Feststoffe lösen sich nur bis zu einer Grenze: Ist das Wasser gesättigt, hilft nur mehr Wasser.'],
+    ['Untersuchen', 'Tippe ein Gefäß an und wähle „Untersuchen“. Dort steht, was drin ist – und oft ein Tipp, was zum Produkt noch fehlt.'],
+    ['Verkaufen', 'Zieh das Gefäß auf die Verkaufskiste. Geld gibt es nur für Produkte; reine Rohstoffe aus dem Regal sind nichts wert. Das Gefäß bleibt dir.'],
+    ['Kristalle züchten', 'Stelle eine Lösung her, setze das Gefäß auf die Heizplatte und schalte ein. Das Wasser verdampft, die Kristalle bleiben zurück und sind mehr wert als die Lösung.'],
+    ['Gase', 'Gase entweichen aus offenen Gefäßen. In der Reaktionskammer bleiben sie drin – nur dort lassen sie sich zünden.'],
+    ['Aufträge und Stufen', 'Im Laborbuch stehen Bestellungen. Mit dem verdienten Geld steigt deine Stufe, und der Laden bietet neue Stoffe und Geräte an.'],
+    ['Automatisieren', 'Der Magnetrührer rührt von allein. Der Abfüllautomat dosiert ein Rezept, das du schon einmal selbst verkauft hast; mit dem Verkaufsrohr verkauft er zum Großhandelspreis.'],
+    ['Ehrlich gesagt', 'Das Spiel ist ein vereinfachtes Modell und keine Anleitung für echte Versuche. Passiert bei einer Mischung nichts, ist diese Kombination im Spiel noch nicht untersucht.'],
+  ];
+
+  function match(q, parts) { if (!q) return true; var t = parts.join(' ').toLowerCase(); return q.split(/\s+/).every(function (w) { return t.indexOf(w) >= 0; }); }
+  function fill(box) {
+    box.textContent = '';
+    var q = st.q.trim().toLowerCase(), f = st.f, shown = 0;
+    function head(t) { box.appendChild(el('h3', null, t)); }
+    if ((f === 'all' || f === 'basics') ) {
+      var bl = BASICS.filter(function (b) { return match(q, b); });
+      if (bl.length) head('Grundlagen');
+      bl.forEach(function (b) { var e = el('div', 'entry hb'); e.appendChild(el('h4', null, b[0])); e.appendChild(el('p', null, b[1])); box.appendChild(e); shown++; });
+    }
+    if (f === 'all' || f === 'rx' || f === 'now') {
+      var rl = (G.REACTIONS || []).filter(function (r) {
+        if (f === 'now' && !canDo(r)) return false;
+        return match(q, [r.name, r.text || '', r.eq || ''].concat((r.inputs || []).concat(r.outputs || []).map(function (i) { return name(i.id); })));
+      });
+      if (rl.length) head((f === 'now' ? 'Jetzt möglich' : 'Vorgänge und Reaktionen') + ' (' + rl.length + ')');
+      rl.forEach(function (r) { box.appendChild(rxCard(r)); shown++; });
+    }
+    if (f === 'all' || f === 'prod') {
+      var pl = (G.PRODUCTS || []).filter(function (p) { return match(q, [p.name, p.text || ''].concat(p.recipe.map(function (i) { return name(i.id); }))); });
+      if (pl.length) head('Rezepte zum Verkaufen (' + pl.length + ')');
+      pl.forEach(function (p) { box.appendChild(prodCard(p)); shown++; });
+    }
+    if (f === 'all' || f === 'dev') {
+      var dl = Object.keys(G.ITEM_TYPES).map(function (k) { return G.ITEM_TYPES[k]; }).filter(function (T) { return T.kind === 'machine' && match(q, [T.name, T.desc || '']); });
+      if (dl.length) head('Geräte (' + dl.length + ')');
+      dl.forEach(function (T) { box.appendChild(deviceCard(T)); shown++; });
+    }
+    if (!shown) box.appendChild(el('p', 'muted', f === 'now' && !q ? 'Gerade ist nichts Neues möglich – schau im Laden nach neuen Stoffen.' : 'Dazu steht nichts im Handbuch. Diese Kombination ist im Spiel noch nicht untersucht.'));
+  }
+
+  ui.registerSheet('handbook', {
+    title: 'Handbuch', sub: 'zum Nachschlagen',
+    render: function (body) {
+      var search = el('input', 'hb-search');
+      search.type = 'search'; search.id = 'hb-search'; search.placeholder = 'Suchen: Stoff, Vorgang, Produkt …'; search.value = st.q;
+      search.setAttribute('aria-label', 'Im Handbuch suchen'); search.autocomplete = 'off'; search.spellcheck = false;
+      var chips = el('div', 'tabs'); chips.style.padding = '0 0 10px';
+      var box = el('div', 'hb-box');
+      [['all', 'Alles'], ['now', 'Jetzt möglich'], ['rx', 'Vorgänge'], ['prod', 'Rezepte'], ['dev', 'Geräte'], ['basics', 'Grundlagen']].forEach(function (c) {
+        var b = el('button', 'fchip' + (st.f === c[0] ? ' on' : ''), c[1]); b.type = 'button'; b.setAttribute('data-f', c[0]);
+        b.onclick = function () { st.f = c[0]; Array.prototype.forEach.call(chips.children, function (x) { x.classList.toggle('on', x === b); }); fill(box); body.scrollTop = 0; };
+        chips.appendChild(b);
+      });
+      search.oninput = function () { st.q = search.value; fill(box); };
+      body.appendChild(search); body.appendChild(chips); body.appendChild(box);
+      fill(box);
+    },
+  });
+  G.handbook = { canDo: canDo, source: source, conditions: conditions };
 })(window.G = window.G || {});
 
 
