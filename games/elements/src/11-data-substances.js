@@ -1,18 +1,269 @@
 /* ============================================================================
- * 1. DATEN · Stoffe — Verbindungen und Gemische (SEED, wird vom Chemie-Agenten
- *    erweitert). Elemente werden automatisch aus G.ELEMENTS zu Stoffen.
+ * 1. DATEN · Stoffe — Verbindungen und Gemische
+ *
+ *    G.SUBSTANCE_DEFS  alle Stoffe, die keine Elemente sind (Spez. §4.2).
+ *                      Elemente werden von der Engine automatisch aus
+ *                      G.ELEMENTS zu Stoffen (id = Symbol) und stehen hier NIE.
+ *
+ *    Regeln dieser Datei (geprüft von tools/check-chem.mjs):
+ *    - Faire Wirtschaft (R18): Alles, was es als Vorrat gibt (`stock`), hat
+ *      value 0. Einen Wert tragen nur Stoffe, die man HERSTELLEN muss.
+ *    - Säuren und Laugen sind fertige, verdünnte Lösungen (state 'liquid',
+ *      kind 'mixture'). Salze sind Feststoffe mit `solubility`; sie lösen sich
+ *      in Wasser (Phase 'dissolved') und kristallisieren beim Eindampfen.
+ *    - `solubility` = Spiel-Einheiten je 100 Einheiten Wasser, angelehnt an
+ *      echte Löslichkeiten bei Zimmertemperatur (gerundet). Fehlt der Wert,
+ *      ist der Stoff im Spielmodell unlöslich.
+ *    - Farben: `color` für Feststoff / Flüssigkeit / Gas (farblose Gase: sehr
+ *      schwache Tönung), `solColor` (rgba) für die Tönung einer Lösung – der
+ *      Alphawert ist die Farbkraft.
+ *    - Texte: ein bis zwei Sätze Schulbuchwissen, keine Mengen-, Temperatur-
+ *      oder Arbeitsangaben (Spez. §14). `desc` erscheint auch im Laden.
  * ========================================================================== */
 (function (G) {
   'use strict';
   G.SUBSTANCE_DEFS = [
+
+    /* ---- Von Anfang an im Regal ------------------------------------------ */
     { id:'h2o', name:'Wasser', formula:'H₂O', kind:'compound', state:'liquid', form:'liquid',
       color:'rgba(150,205,240,0.42)', value:0, stock:{ price:0, level:1 },
       desc:'Das wichtigste Lösungsmittel im Labor.' },
     { id:'nacl', name:'Kochsalz', formula:'NaCl', kind:'compound', state:'solid', form:'crystals',
       color:'#f5f7fb', solColor:'rgba(235,245,255,0.10)', solubility:36, value:0, stock:{ price:0, level:1 },
       desc:'Natriumchlorid – das Salz aus der Küche. Löst sich gut in Wasser.' },
+
+    /* ---- Küchenregal (Stufe 1) ------------------------------------------- */
     { id:'zucker', name:'Zucker', formula:'C₁₂H₂₂O₁₁', kind:'compound', state:'solid', form:'crystals',
       color:'#fffdf4', solColor:'rgba(255,244,214,0.14)', solubility:200, value:0, stock:{ price:20, level:1 },
       desc:'Haushaltszucker (Saccharose). Löst sich sehr gut in Wasser.' },
+    { id:'natron', name:'Natron', formula:'NaHCO₃', kind:'compound', state:'solid', form:'powder',
+      color:'#f4f6f2', solColor:'rgba(240,248,250,0.10)', solubility:10, value:0, stock:{ price:15, level:1 },
+      desc:'Natriumhydrogencarbonat – steckt in Backpulver. Mit Säuren schäumt es kräftig auf.' },
+    { id:'essig', name:'Essig', formula:'CH₃COOH (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(240,226,170,0.38)', value:0, stock:{ price:15, level:1 },
+      desc:'Verdünnte Essigsäure aus der Küche – eine schwache Säure mit stechendem Geruch.' },
+    { id:'zitronensaeure', name:'Zitronensäure', formula:'C₆H₈O₇', kind:'compound', state:'solid', form:'crystals',
+      color:'#fbfae8', solColor:'rgba(255,246,170,0.16)', solubility:145, value:0, stock:{ price:25, level:1 },
+      desc:'Die Säure der Zitrone als weißes Kristallpulver. Löst sich sehr gut in Wasser.' },
+    { id:'kalk', name:'Kalk', formula:'CaCO₃', kind:'compound', state:'solid', form:'chunks',
+      color:'#efece2', value:0, stock:{ price:20, level:1 },
+      desc:'Calciumcarbonat – daraus bestehen Kalkstein, Marmor, Kreidefelsen und Eierschalen. In Wasser unlöslich.' },
+    { id:'staerke', name:'Speisestärke', formula:'(C₆H₁₀O₅)ₙ', kind:'compound', state:'solid', form:'powder',
+      color:'#fbf8ee', value:0, stock:{ price:20, level:1 },
+      desc:'Speicherstoff der Pflanzen, zum Beispiel aus Mais oder Kartoffeln. In kaltem Wasser löst sie sich nicht, sondern schwebt darin.' },
+    { id:'spuelmittel', name:'Spülmittel', formula:'Tenside (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(90,230,140,0.62)', value:0, stock:{ price:20, level:1 },
+      desc:'Enthält Tenside. Sie verbinden Fett mit Wasser und bilden leicht Schaum.' },
+    { id:'oel', name:'Speiseöl', formula:'Fette (Gemisch)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(250,200,60,0.78)', value:0, stock:{ price:20, level:1 },
+      desc:'Pflanzenöl aus der Küche. Von allein mischt es sich nicht mit Wasser.' },
+    { id:'rotkohlsaft', name:'Rotkohlsaft', formula:'Anthocyane (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(150,70,220,0.88)', value:0, stock:{ price:30, level:1 },
+      desc:'Violetter Saft aus Rotkohl. Sein Farbstoff wechselt die Farbe, je nachdem ob eine Lösung sauer oder basisch ist.' },
+    { id:'farbe_rot', name:'Lebensmittelfarbe Rot', formula:'Farbstoff (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(255,50,80,0.92)', value:0, stock:{ price:15, level:1 },
+      desc:'Kräftig färbender, ungiftiger Farbstoff aus der Backabteilung.' },
+    { id:'farbe_gelb', name:'Lebensmittelfarbe Gelb', formula:'Farbstoff (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(255,214,40,0.92)', value:0, stock:{ price:15, level:1 },
+      desc:'Kräftig färbender, ungiftiger Farbstoff aus der Backabteilung.' },
+    { id:'farbe_blau', name:'Lebensmittelfarbe Blau', formula:'Farbstoff (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(40,120,255,0.92)', value:0, stock:{ price:15, level:1 },
+      desc:'Kräftig färbender, ungiftiger Farbstoff aus der Backabteilung.' },
+
+    /* ---- Laborbedarf (Stufe 2) ------------------------------------------- */
+    { id:'salzsaeure', name:'Salzsäure (verdünnt)', formula:'HCl (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(214,240,226,0.36)', value:0, stock:{ price:60, level:2 }, hazard:'reizend',
+      desc:'Chlorwasserstoff, in viel Wasser gelöst – eine starke Säure. Stark verdünnt steckt sie auch im Magensaft.' },
+    { id:'natronlauge', name:'Natronlauge (verdünnt)', formula:'NaOH (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(222,226,250,0.36)', value:0, stock:{ price:60, level:2 }, hazard:'ätzend',
+      desc:'Natriumhydroxid, in viel Wasser gelöst – eine starke Lauge und das Gegenstück zur Säure.' },
+    { id:'h2o2', name:'Wasserstoffperoxid (verdünnt)', formula:'H₂O₂ (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(190,228,255,0.34)', value:0, stock:{ price:50, level:2 }, hazard:'reizend, wirkt bleichend',
+      desc:'Zerfällt von selbst nur sehr langsam in Wasser und Sauerstoff. Ein Katalysator beschleunigt das enorm.' },
+    { id:'hefe', name:'Trockenhefe', formula:'Hefepilze', kind:'mixture', state:'solid', form:'powder',
+      color:'#cdb58a', value:0, stock:{ price:30, level:2 },
+      desc:'Winzige Hefepilze im Ruhezustand. Ihr Enzym Katalase zerlegt Wasserstoffperoxid.' },
+    { id:'cuso4', name:'Kupfersulfat', formula:'CuSO₄·5H₂O', kind:'compound', state:'solid', form:'crystals',
+      color:'#2a7de1', solColor:'rgba(30,130,255,0.86)', solubility:32, value:0, stock:{ price:80, level:2 },
+      hazard:'gesundheitsschädlich, schädlich für Wasserlebewesen',
+      desc:'Leuchtend blaue Kristalle, in die Kristallwasser eingebaut ist. Löst sich mit kräftig blauer Farbe.' },
+    { id:'alaun', name:'Alaun', formula:'KAl(SO₄)₂·12H₂O', kind:'compound', state:'solid', form:'crystals',
+      color:'#eef3f8', solColor:'rgba(230,240,250,0.10)', solubility:12, value:0, stock:{ price:60, level:2 },
+      desc:'Kaliumaluminiumsulfat. Bildet beim Eindampfen besonders schöne, klare Kristalle.' },
+    { id:'co2', name:'Kohlenstoffdioxid', formula:'CO₂', kind:'compound', state:'gas', form:'gas',
+      color:'rgba(215,228,238,0.12)', value:0, stock:{ price:70, level:2 },
+      desc:'Farbloses Gas. Es entsteht beim Atmen und Verbrennen und lässt Getränke sprudeln.' },
+
+    /* ---- Laborbedarf (Stufe 3–4) ----------------------------------------- */
+    { id:'mno2', name:'Braunstein', formula:'MnO₂', kind:'compound', state:'solid', form:'powder',
+      color:'#3a3330', value:0, stock:{ price:90, level:3 }, hazard:'gesundheitsschädlich',
+      desc:'Mangandioxid – ein schwarzbraunes Pulver, das auch in Batterien steckt. Im Labor dient es als Katalysator.' },
+    { id:'ki', name:'Kaliumiodid', formula:'KI', kind:'compound', state:'solid', form:'crystals',
+      color:'#f6f5ea', solColor:'rgba(250,248,225,0.10)', solubility:144, value:0, stock:{ price:100, level:3 },
+      desc:'Weißes, gut wasserlösliches Salz. Seine Iodid-Teilchen wirken als Katalysator auf Wasserstoffperoxid.' },
+    { id:'agno3', name:'Silbernitrat', formula:'AgNO₃', kind:'compound', state:'solid', form:'crystals',
+      color:'#e9edf1', solColor:'rgba(232,238,246,0.08)', solubility:220, value:0, stock:{ price:150, level:3 },
+      hazard:'ätzend, sehr giftig für Wasserlebewesen',
+      desc:'Farbloses Silbersalz. Es zeigt gelöste Chloride an, weil mit ihnen sofort ein weißer Niederschlag entsteht.' },
+    { id:'pbno3', name:'Bleinitrat', formula:'Pb(NO₃)₂', kind:'compound', state:'solid', form:'crystals',
+      color:'#f0f0ea', solColor:'rgba(240,240,232,0.08)', solubility:54, value:0, stock:{ price:140, level:4 },
+      hazard:'giftig – nur virtuell',
+      desc:'Farbloses Bleisalz. Wie alle Bleiverbindungen ist es giftig – hier gibt es das Salz deshalb nur als virtuelle Probe.' },
+
+    /* ======================================================================
+     * Ab hier: Stoffe, die es nur durch eigene Arbeit gibt (kein `stock`).
+     * ==================================================================== */
+
+    /* ---- Aus Küchen-Reaktionen ------------------------------------------- */
+    // Kohlensäure existiert nur gelöst; solubility 90: bei Zimmertemperatur löst
+    // sich etwa ein Raumteil CO₂ in einem Raumteil Wasser.
+    { id:'kohlensaeure', name:'Kohlensäure', formula:'H₂CO₃', kind:'compound', state:'liquid', form:'liquid',
+      color:'rgba(205,235,250,0.30)', solColor:'rgba(215,245,255,0.14)', solubility:90, value:0,
+      desc:'Entsteht, wenn sich Kohlenstoffdioxid in Wasser löst. Sie ist nur im Wasser beständig und lässt Getränke prickeln.' },
+    { id:'natriumacetat', name:'Natriumacetat', formula:'CH₃COONa', kind:'compound', state:'solid', form:'crystals',
+      color:'#f3f5f7', solColor:'rgba(238,243,248,0.10)', solubility:46, value:0.5,
+      desc:'Das Natriumsalz der Essigsäure. Es steckt in wiederverwendbaren Wärmekissen.' },
+    { id:'natriumcitrat', name:'Natriumcitrat', formula:'Na₃C₆H₅O₇', kind:'compound', state:'solid', form:'powder',
+      color:'#f6f6f0', solColor:'rgba(245,245,225,0.10)', solubility:42, value:0.4,
+      desc:'Das Natriumsalz der Zitronensäure – ein mildes Salz, das auch in Brausen und Limonaden vorkommt.' },
+    { id:'calciumacetat', name:'Calciumacetat', formula:'Ca(CH₃COO)₂', kind:'compound', state:'solid', form:'powder',
+      color:'#f1f1ec', solColor:'rgba(240,240,232,0.10)', solubility:35, value:0.4,
+      desc:'Das Calciumsalz der Essigsäure. Es entsteht, wenn Essig Kalk auflöst.' },
+    { id:'schaum', name:'Elefantenzahnpasta', formula:'O₂ in Seifenschaum', kind:'mixture', state:'liquid', form:'foam',
+      color:'#fff3cf', value:0.1,
+      desc:'Dichter, warmer Seifenschaum, dessen Bläschen mit Sauerstoff gefüllt sind.' },
+    { id:'emulsion', name:'Emulsion', formula:'Öl in Wasser', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(250,244,214,0.92)', value:0.3,
+      desc:'Winzige Öltröpfchen, fein in Wasser verteilt und von Tensiden umhüllt – ähnlich wie bei Milch.' },
+    { id:'karamell', name:'Karamell', formula:'Gemisch', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(196,112,24,0.92)', value:0.5,
+      desc:'Goldbraun geschmolzener Zucker. Beim Erhitzen sind daraus viele neue Aroma- und Farbstoffe entstanden.' },
+    { id:'rotkohl_rot', name:'Rotkohlsaft (sauer)', formula:'Anthocyane (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(240,50,110,0.90)', value:0.25,
+      desc:'Rotkohlsaft in saurer Lösung: Der Farbstoff zeigt die Säure mit roter Farbe an.' },
+    { id:'rotkohl_gruen', name:'Rotkohlsaft (basisch)', formula:'Anthocyane (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(40,200,150,0.90)', value:0.25,
+      desc:'Rotkohlsaft in basischer Lösung: Der Farbstoff zeigt die Lauge mit blaugrüner Farbe an.' },
+    { id:'iodstaerke', name:'Iod-Stärke', formula:'I₂ · Stärke', kind:'compound', state:'solid', form:'powder',
+      color:'#1c1a4a', solColor:'rgba(28,22,96,0.92)', solubility:100, value:0.6,
+      desc:'Iod, eingelagert in die spiralförmigen Stärkemoleküle. Die tief blauschwarze Farbe dient als Nachweis für Stärke – und für Iod.' },
+
+    /* ---- Salze aus Säure-Reaktionen -------------------------------------- */
+    { id:'cacl2', name:'Calciumchlorid', formula:'CaCl₂', kind:'compound', state:'solid', form:'crystals',
+      color:'#eef2f5', solColor:'rgba(236,242,247,0.10)', solubility:74, value:0.6,
+      desc:'Ein Salz, das begierig Wasser anzieht. Es dient als Trockenmittel und als Streusalz.' },
+    { id:'zncl2', name:'Zinkchlorid', formula:'ZnCl₂', kind:'compound', state:'solid', form:'powder',
+      color:'#eceff2', solColor:'rgba(234,240,246,0.10)', solubility:400, value:1,
+      desc:'Ein weißes Salz, das sich außerordentlich gut in Wasser löst.' },
+    { id:'mgcl2', name:'Magnesiumchlorid', formula:'MgCl₂', kind:'compound', state:'solid', form:'crystals',
+      color:'#f0f3f5', solColor:'rgba(238,243,248,0.10)', solubility:54, value:0.8,
+      desc:'Ein farbloses Salz, das auch im Meerwasser gelöst ist.' },
+    { id:'fecl2', name:'Eisenchlorid', formula:'FeCl₂', kind:'compound', state:'solid', form:'crystals',
+      color:'#b9d8b0', solColor:'rgba(150,220,150,0.42)', solubility:65, value:0.8,
+      desc:'Eisen(II)-chlorid. Seine Lösung ist blassgrün.' },
+
+    /* ---- Laugen aus Metall und Wasser ------------------------------------ */
+    { id:'lioh', name:'Lithiumhydroxid-Lösung', formula:'LiOH (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(226,232,246,0.36)', value:0.6, hazard:'ätzend',
+      desc:'Lithiumhydroxid, in Wasser gelöst – eine Lauge. In Raumschiffen bindet Lithiumhydroxid das ausgeatmete Kohlenstoffdioxid.' },
+    { id:'koh', name:'Kalilauge', formula:'KOH (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(228,226,246,0.36)', value:0.8, hazard:'ätzend',
+      desc:'Kaliumhydroxid, in Wasser gelöst – eine starke Lauge. Mit ihr wird zum Beispiel Schmierseife hergestellt.' },
+    { id:'rboh', name:'Rubidiumhydroxid-Lösung', formula:'RbOH (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(234,226,244,0.36)', value:1.5, hazard:'ätzend',
+      desc:'Rubidiumhydroxid, in Wasser gelöst – eine sehr starke Lauge.' },
+    { id:'csoh', name:'Cäsiumhydroxid-Lösung', formula:'CsOH (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(226,230,250,0.36)', value:2, hazard:'ätzend',
+      desc:'Cäsiumhydroxid, in Wasser gelöst – eine extrem starke Lauge.' },
+    { id:'froh', name:'Franciumhydroxid-Lösung (Modell)', formula:'FrOH (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(228,236,240,0.36)', value:0, hazard:'virtuelles Modell',
+      desc:'Rein virtuelles Modell: Franciumhydroxid hat noch niemand in sichtbarer Menge hergestellt.' },
+    { id:'kalkwasser', name:'Kalkwasser', formula:'Ca(OH)₂ (aq)', kind:'mixture', state:'liquid', form:'liquid',
+      color:'rgba(236,238,228,0.46)', value:0.3, hazard:'reizend',
+      desc:'Klare Lösung von Calciumhydroxid, dem Löschkalk – eine Lauge. Mit Kohlenstoffdioxid wird sie trüb.' },
+
+    /* ---- Aus Reaktionskammer, Flamme und Hitze --------------------------- */
+    { id:'mgo', name:'Magnesiumoxid', formula:'MgO', kind:'compound', state:'solid', form:'powder',
+      color:'#fafafa', value:1.5,
+      desc:'Ein weißes, sehr hitzebeständiges Pulver. Daraus werden feuerfeste Steine für Öfen gemacht.' },
+    { id:'eisenoxid', name:'Eisenoxid', formula:'Fe₃O₄', kind:'compound', state:'solid', form:'powder',
+      color:'#2e2a2b', value:3,
+      desc:'Schwarzes Eisenoxid, als Mineral Magnetit genannt. Es wird vom Magneten angezogen.' },
+    { id:'al2o3', name:'Aluminiumoxid', formula:'Al₂O₃', kind:'compound', state:'solid', form:'powder',
+      color:'#e8e8e6', value:3,
+      desc:'Sehr hart und hitzebeständig. Als Mineral heißt es Korund – Rubin und Saphir sind gefärbter Korund.' },
+    { id:'so2', name:'Schwefeldioxid', formula:'SO₂', kind:'compound', state:'gas', form:'gas',
+      color:'rgba(232,232,200,0.14)', value:1, hazard:'giftig – bleibt im Spiel in der Kammer',
+      desc:'Farbloses, stechend riechendes und giftiges Gas. Es entsteht, wenn Schwefel verbrennt.' },
+    { id:'hcl', name:'Chlorwasserstoff', formula:'HCl', kind:'compound', state:'gas', form:'gas',
+      color:'rgba(225,236,226,0.12)', value:1.2, hazard:'ätzend',
+      desc:'Farbloses, stechend riechendes Gas. In Wasser gelöst heißt es Salzsäure.' },
+    { id:'fes', name:'Eisensulfid', formula:'FeS', kind:'compound', state:'solid', form:'chunks',
+      color:'#4a4744', value:2,
+      desc:'Eine grauschwarze Verbindung aus Eisen und Schwefel – mit ganz anderen Eigenschaften als ihre beiden Ausgangsstoffe.' },
+    { id:'cuo', name:'Kupferoxid', formula:'CuO', kind:'compound', state:'solid', form:'powder',
+      color:'#1f1c1d', value:1,
+      desc:'Schwarzes Kupferoxid. Es entsteht, wenn Kupfer an der Luft stark erhitzt wird.' },
+    { id:'cuso4_weiss', name:'Wasserfreies Kupfersulfat', formula:'CuSO₄', kind:'compound', state:'solid', form:'powder',
+      color:'#eef1f2', value:1.2, hazard:'gesundheitsschädlich',
+      desc:'Kupfersulfat ohne Kristallwasser – ein weißes Pulver, das bei Kontakt mit Wasser sofort wieder blau wird.' },
+    { id:'cao', name:'Branntkalk', formula:'CaO', kind:'compound', state:'solid', form:'chunks',
+      color:'#f0eee8', value:1.5, hazard:'ätzend',
+      desc:'Calciumoxid. Mit Wasser reagiert es unter starker Wärmeentwicklung zu Löschkalk.' },
+    { id:'rost', name:'Rost', formula:'FeO(OH)', kind:'compound', state:'solid', form:'powder',
+      color:'#a4502a', value:0.4,
+      desc:'Rotbraune, bröselige Eisenverbindung. Sie entsteht, wenn Eisen mit Wasser und Luft in Berührung bleibt – in Salzwasser besonders schnell.' },
+
+    /* ---- Niederschläge und Salze aus Lösungen ---------------------------- */
+    { id:'agcl', name:'Silberchlorid', formula:'AgCl', kind:'compound', state:'solid', form:'powder',
+      color:'#f6f6f8', value:2.5,
+      desc:'Weißes, in Wasser unlösliches Silbersalz. Im Licht färbt es sich langsam dunkel – darauf beruhte die frühe Fotografie.' },
+    { id:'nano3', name:'Natriumnitrat', formula:'NaNO₃', kind:'compound', state:'solid', form:'crystals',
+      color:'#f0f2f4', solColor:'rgba(238,242,246,0.08)', solubility:88, value:0.2,
+      desc:'Ein farbloses, gut lösliches Salz, das als Dünger verwendet wird.' },
+    { id:'cuoh2', name:'Kupferhydroxid', formula:'Cu(OH)₂', kind:'compound', state:'solid', form:'powder',
+      color:'#6fb7ee', value:1.5,
+      desc:'Hellblauer, flockiger Feststoff, der sich in Wasser nicht löst. Beim Erwärmen wird er schwarz.' },
+    { id:'na2so4', name:'Natriumsulfat', formula:'Na₂SO₄', kind:'compound', state:'solid', form:'crystals',
+      color:'#f1f3f5', solColor:'rgba(238,242,246,0.08)', solubility:28, value:0.2,
+      desc:'Ein farbloses Salz. Kristallisiert es mit Wasser, heißt es Glaubersalz.' },
+    { id:'pbi2', name:'Bleiiodid', formula:'PbI₂', kind:'compound', state:'solid', form:'crystals',
+      color:'#ffd21f', value:3, hazard:'giftig – nur virtuell',
+      desc:'Leuchtend gelbes, schwer lösliches Bleisalz mit goldglänzenden Kristallplättchen.' },
+    { id:'kno3', name:'Kaliumnitrat', formula:'KNO₃', kind:'compound', state:'solid', form:'crystals',
+      color:'#f0f2f4', solColor:'rgba(238,242,246,0.08)', solubility:32, value:0.2,
+      desc:'Ein farbloses Salz, das unter anderem als Dünger dient.' },
+    { id:'feso4', name:'Eisensulfat', formula:'FeSO₄', kind:'compound', state:'solid', form:'crystals',
+      color:'#9fd3a8', solColor:'rgba(140,215,160,0.45)', solubility:26, value:1,
+      desc:'Eisen(II)-sulfat, früher „Eisenvitriol“ genannt. Seine Lösung und seine Kristalle sind blassgrün.' },
+    { id:'znso4', name:'Zinksulfat', formula:'ZnSO₄', kind:'compound', state:'solid', form:'crystals',
+      color:'#eef1f4', solColor:'rgba(236,241,246,0.08)', solubility:54, value:0.8,
+      desc:'Ein farbloses, gut lösliches Salz.' },
+    { id:'cuno3', name:'Kupfernitrat', formula:'Cu(NO₃)₂', kind:'compound', state:'solid', form:'crystals',
+      color:'#2f6fe0', solColor:'rgba(40,110,245,0.80)', solubility:125, value:1.2, hazard:'gesundheitsschädlich',
+      desc:'Ein blaues Kupfersalz. Es färbt Lösungen kräftig blau.' },
+
+    /* ---- Legierungen aus dem Schmelzofen --------------------------------- */
+    { id:'bronze', name:'Bronze', formula:'Cu + Sn', kind:'mixture', state:'solid', form:'metal',
+      color:'#b8793b', value:4,
+      desc:'Legierung aus Kupfer und Zinn – härter als beide Metalle allein. Sie gab einem ganzen Zeitalter den Namen.' },
+    { id:'messing', name:'Messing', formula:'Cu + Zn', kind:'mixture', state:'solid', form:'metal',
+      color:'#d8b24a', value:3.5,
+      desc:'Goldgelbe Legierung aus Kupfer und Zink. Daraus bestehen zum Beispiel Trompeten.' },
+    { id:'stahl', name:'Stahl', formula:'Fe + C', kind:'mixture', state:'solid', form:'metal',
+      color:'#8f9aa6', value:3,
+      desc:'Eisen mit ein wenig Kohlenstoff – viel härter und fester als reines Eisen.' },
+    { id:'edelstahl', name:'Edelstahl', formula:'Fe + Cr + Ni', kind:'mixture', state:'solid', form:'metal',
+      color:'#c5ced6', value:5,
+      desc:'Rostfreier Stahl: Chrom bildet an der Oberfläche eine hauchdünne Schutzschicht.' },
+    { id:'loetzinn', name:'Lötzinn', formula:'Sn + Pb', kind:'mixture', state:'solid', form:'metal',
+      color:'#a7adb2', value:3, hazard:'enthält Blei – giftig, nur virtuell',
+      desc:'Legierung aus Zinn und Blei, die schon bei geringer Hitze schmilzt. Heute verwendet man meist bleifreie Mischungen.' },
+    { id:'rotgold', name:'Rotgold', formula:'Au + Cu', kind:'mixture', state:'solid', form:'metal',
+      color:'#e3a07a', value:8,
+      desc:'Gold, mit Kupfer legiert: härter als reines Gold und warm rötlich getönt. Beliebt für Schmuck.' },
+    { id:'elektrum', name:'Elektrum', formula:'Au + Ag', kind:'mixture', state:'solid', form:'metal',
+      color:'#e6d38a', value:6,
+      desc:'Blassgelbe Legierung aus Gold und Silber. Sie kommt auch in der Natur vor – aus ihr wurden die ersten Münzen geprägt.' },
   ];
 })(window.G = window.G || {});
