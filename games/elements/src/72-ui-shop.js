@@ -106,6 +106,12 @@
       }).then(function (yes) { saleOpen = false; if (yes && G.world.discard) G.world.discard(item.id); });
       return;
     }
+    var o = a.product && G.orders ? G.orders.forProduct(a.product.id) : null;
+    if (o) {
+      var prodLine = a.lines.filter(function (l) { return l.product; })[0], give = prodLine ? Math.min(prodLine.amount, o.left) : 0;
+      html += '<div class="note">' + ui.icon('clip') + ' <b>Auftrag:</b> ' + u.esc(o.who) + ' – ' + ui.E(give) + ' zählen mit' +
+        (give >= o.left - 0.05 ? ', damit ist er <b>erfüllt</b> (+' + u.money(o.reward) + ').' : ', danach fehlen noch ' + ui.E(o.left - give) + '.') + '</div>';
+    }
     html += '<p class="muted">' + (a.keepsVessel ? 'Verkauft wird nur der Inhalt. Das Gefäß bleibt dir erhalten.' : 'Die Probe wird mit ihrem Behälter abgegeben.') + '</p>';
     ui.confirm({ title: 'Verkaufen: ' + title, html: html, confirm: 'Verkaufen', icon: 'crate' }).then(function (yes) {
       saleOpen = false;

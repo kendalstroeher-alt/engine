@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   var u = G.u, ui = G.ui, h = ui.h;
-  var tab = 'rx';
+  var tab = 'rx', tabSet = false;
   var WHERE = { chamber: 'Reaktionskammer', furnace: 'Schmelzofen' };
 
   function disc(kind) { return (G.state.discoveries && G.state.discoveries[kind]) || {}; }
@@ -69,15 +69,55 @@
     body.appendChild(line);
   }
 
-  function render(body) {
+  function orderCard(o) {
+    var bar = h('div', { class: 'bar' }, h('i'));
+    bar.firstChild.style.width = Math.round(o.progress * 100) + '%';
+    var how = o.known ? 'Enthält: ' + o.parts.join(', ') + '.'
+      : 'Neu für dich. Dafür brauchst du: ' + o.parts.join(', ') + '.' + (o.needsHeat ? ' Kristalle entstehen, wenn das Wasser auf der Heizplatte verdampft.' : '');
+    var card = h('div', { class: 'order' },
+      h('h4', { text: o.who }), h('div', { class: 'rew', text: '+' + u.money(o.reward) }),
+      h('p', { html: '<b>' + u.esc(u.units(o.need) + ' ' + o.name) + '</b> – ' + u.esc(o.why) }),
+      bar,
+      h('p', { text: (o.have > 0 ? u.fmt(o.have) + ' von ' + u.units(o.need) + ' geliefert. ' : '') + how }));
+    if (G.orders.canSwap(o.id)) {
+      card.appendChild(h('div', { class: 'row', style: 'grid-column:1/-1' }, h('span', { style: 'flex:1' }),
+        h('button', { class: 'link', type: 'button', text: 'Anderen Auftrag holen', onclick: function () {
+          if (G.orders.swap(o.id)) { G.emit('ui:tap'); ui.refreshSheet('labbook'); }
+        } })));
+    }
+    return card;
+  }
+  function renderOrders(body) {
+    G.orders.ensure();
+    var list = G.orders.list();
+    body.appendChild(h('p', { class: 'muted', text: 'Kunden bestellen fertige Produkte. Verkaufe sie über die Verkaufskiste – dann zählt die Menge automatisch mit und du bekommst den Auftragslohn zusätzlich zum Verkaufspreis. Aufträge laufen nie ab.' }));
+    if (!list.length) body.appendChild(h('p', { text: 'Gerade liegt keine Bestellung vor.' }));
+    list.forEach(function (o) { body.appendChild(orderCard(o)); });
+    var info = G.economy.levelInfo();
+    if (info.next) {
+      var line = h('div', { class: 'progress-line' }, h('span', { text: info.name + ' → ' + info.next.name + ': noch ' + u.money(info.next.missing) }), h('div', { class: 'bar' }, h('i')));
+      line.querySelector('i').style.width = Math.round(100 * info.progress) + '%';
+      body.appendChild(h('h3', { text: 'Dein Labor' }));
+      body.appendChild(line);
+      body.appendChild(h('p', { class: 'muted', text: 'Mit jeder Stufe gibt es im Laden neue Stoffe und Geräte' + (G.orders.max() < 3 ? ' – und ab Stufe 2 einen dritten Auftrag.' : '.') }));
+    }
+  }
+
+  function render(body, args) {
     ui.badge('hud-book', false);
+    var hasOrders = !!(G.orders && G.state.mode !== 'creative');
+    if (args && args.tab) { tab = args.tab; tabSet = true; args.tab = null; }
+    if (!tabSet && hasOrders) { tab = 'ord'; tabSet = true; }
+    if (tab === 'ord' && !hasOrders) tab = 'rx';
     var tabs = h('div', { class: 'tabs', style: 'padding:0 0 10px' });
-    [['rx', 'Vorgänge'], ['prod', 'Produkte'], ['sub', 'Stoffe']].forEach(function (t) {
+    (hasOrders ? [['ord', 'Aufträge']] : []).concat([['rx', 'Vorgänge'], ['prod', 'Produkte'], ['sub', 'Stoffe']]).forEach(function (t) {
       tabs.appendChild(h('button', { type: 'button', class: 'fchip' + (tab === t[0] ? ' on' : ''), text: t[1], onclick: function () { tab = t[0]; ui.refreshSheet('labbook'); body.scrollTop = 0; } }));
     });
     body.appendChild(tabs);
 
-    if (tab === 'rx') {
+    if (tab === 'ord') {
+      renderOrders(body);
+    } else if (tab === 'rx') {
       var done = disc('reactions'), all = G.REACTIONS || [];
       var found = all.filter(function (r) { return done[r.id]; }).sort(function (a, b) { return done[b.id] - done[a.id]; });
       progress(body, found.length, all.length, 'Vorgängen entdeckt');
@@ -112,5 +152,18 @@
       body.appendChild(wrap);
     }
   }
-  ui.registerSheet('labbook', { title: 'Laborbuch', sub: 'deine Entdeckungen', render: render });
+  ui.registerSheet('labbook', { title: 'Laborbuch', sub: function () { return G.state.mode === 'creative' ? 'deine Entdeckungen' : 'Aufträge und Entdeckungen'; }, render: render });
+
+  /* ---- Aufträge: Rückmeldungen --------------------------------------------------- */
+  G.on('order:done', function (p) {
+    ui.discovery({ eyebrow: 'Auftrag erfüllt', icon: 'clip', title: p.order.who + ' sagt Danke!', bonus: p.reward, bonusText: 'Auftragslohn', ms: 5200,
+      text: u.units(p.order.need) + ' ' + p.order.name + ' geliefert.' });
+    if (ui.currentSheet() === 'labbook') ui.refreshSheet('labbook'); else ui.badge('hud-book', true);
+  });
+  G.on('order:progress', function (p) {
+    ui.toast('Auftrag: ' + u.fmt(p.order.have) + ' von ' + u.units(p.order.need) + ' ' + p.order.name + ' geliefert.', { kind: 'good', ms: 3200 });
+    if (ui.currentSheet() === 'labbook') ui.refreshSheet('labbook');
+  });
+  G.on('order:new', function () { if (ui.currentSheet() !== 'labbook') ui.badge('hud-book', true); });
+  G.on('state:load', function () { tabSet = false; tab = 'rx'; });
 })(window.G = window.G || {});

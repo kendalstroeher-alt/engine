@@ -111,7 +111,7 @@
       h('div', { class: 'eyebrow', html: ui.icon(b.icon || 'star') + u.esc(b.eyebrow || 'Neue Entdeckung') }),
       h('h4', { text: b.title || '' }),
       b.text ? h('p', { text: b.text }) : null,
-      h('div', { class: 'row', html: (b.label ? ui.labelChip(b.label) : '') + (b.bonus > 0 ? '<span class="bonus">+' + u.money(b.bonus) + ' Forschungsprämie</span>' : '') }));
+      h('div', { class: 'row', html: (b.label ? ui.labelChip(b.label) : '') + (b.bonus > 0 ? '<span class="bonus">+' + u.money(b.bonus) + ' ' + u.esc(b.bonusText || 'Forschungsprämie') + '</span>' : '') }));
     function close() {
       if (done) return; done = true;
       node.classList.add('out'); node.style.opacity = '0'; node.style.transition = 'opacity .25s';
