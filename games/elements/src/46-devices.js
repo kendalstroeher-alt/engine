@@ -4,7 +4,7 @@
  *       Heizplatte      heating 240 °C
  *       Brenner         flame + heating 340 °C, dazu Flammenfärbung
  *       Reaktionskammer closed + device 'chamber' + Zündfunke auf Knopfdruck
- *       Schmelzofen     device 'furnace' + heating 1100 °C (nur Porzellanschale)
+ *       Schmelzofen     device 'furnace' + heating 1100 °C (nur die feuerfeste Schale)
  *     Alles ist ein abstraktes Spielmodell – keine Anleitung für echte Versuche.
  * ========================================================================== */
 (function (G) {

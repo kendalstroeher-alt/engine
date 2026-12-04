@@ -387,7 +387,7 @@
       list.push(act('examine', 'Unter­suchen', 'search', function () { ui.examine(item); }));
       list.push(act('stir', 'Rühren', 'swirl', function () { G.world.autoStir(item.id); }, false, empty));
       list.push(act('pour', 'Umfüllen', 'drop', function () { startPicking(item); }, false, empty));
-      list.push(act('empty', 'Ausleeren', 'trash', function () { G.world.discard(item.id); }, false, empty));
+      list.push(act('empty', 'Leeren', 'trash', function () { G.world.discard(item.id); }, false, empty));
       list.push(act('sell', 'Verkaufen', 'crate', function () { G.world.requestSale(item.id); }, true, empty));
     } else if (T.kind === 'stock') {
       list.push(act('pour', 'Hineingeben', 'drop', function () { startPicking(item); }, true));

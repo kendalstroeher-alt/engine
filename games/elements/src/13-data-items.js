@@ -52,7 +52,7 @@
       profile: [[0, 0.5], [0.18, 0.72], [0.55, 0.92], [1, 1]],
       innerW: 88, innerH: 30, innerBottom: -5, fullT: 0.88, marks: [],
       pourable: true,
-      desc: 'Flache Porzellanschale, ideal zum Eindampfen. Fasst 60 Einheiten.',
+      desc: 'Flache, feuerfeste Schale – ideal zum Eindampfen. Fasst 60 Einheiten.',
     },
     jar200: {
       id: 'jar200', name: 'Vorratsglas', kind: 'vessel', shape: 'jar',

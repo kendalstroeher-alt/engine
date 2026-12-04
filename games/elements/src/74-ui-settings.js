@@ -95,6 +95,9 @@
       body.appendChild(h('div', { class: 'note' + (ok ? '' : ' warn'), html: ok
         ? 'Dein Spielstand wird automatisch <b>in diesem Browser auf diesem Gerät</b> gespeichert. Der Browser kann diesen Speicher löschen – etwa beim Leeren der Website-Daten, im privaten Modus oder wenn du die Seite lange nicht öffnest. Eine Sicherung als Text schützt davor.'
         : '<b>Speichern ist hier gerade nicht möglich</b> (der Browser lässt es nicht zu). Du kannst spielen, aber beim Schließen geht der Fortschritt verloren. Sichere ihn unten als Text.' }));
+      var cs = G.cloud ? G.cloud.status : 'off';
+      if (cs === 'on') body.appendChild(h('div', { class: 'note', html: 'Zusätzlich wird dein Spielstand <b>in deinem Claude-Konto</b> gesichert (privat, nur für dich). So bleibt er auch erhalten, wenn der Browser-Speicher geleert wird.' }));
+      else if (cs === 'readonly') body.appendChild(h('div', { class: 'note warn', text: 'Die Sicherung im Claude-Konto ist für dich auf dieser Seite nicht freigegeben. Es gilt nur der Browser-Speicher.' }));
       var out = h('textarea', { readonly: true, id: 'save-out', 'aria-label': 'Sicherung', placeholder: 'Tippe auf „Sicherung erstellen“.' });
       var inp = h('textarea', { id: 'save-in', 'aria-label': 'Sicherung einfügen', placeholder: 'Sicherungstext hier einfügen …' });
       var msg = h('p', { class: 'muted', role: 'status' });

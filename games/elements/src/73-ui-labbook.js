@@ -29,18 +29,24 @@
     if (G.state.owned && G.state.owned.stock && G.state.owned.stock[id]) return true;
     return !!disc('substances')[id];
   }
+  function has(what) { return !!(G.orders && G.orders.hasDevice(what)); }
   function ideas() {
     var done = disc('reactions'), out = [];
     (G.REACTIONS || []).forEach(function (r) {
       if (done[r.id] || out.length >= 3 || r.label === 'virtual') return;
       var n = r.needs || {};
-      if ((r.where && r.where !== 'vessel' && r.where !== 'any') || n.minTemp || n.flame || n.spark) return;
+      if ((r.where === 'chamber' && !has('chamber')) || (r.where === 'furnace' && !has('furnace'))) return;
+      if ((n.minTemp && !has('heat')) || (n.flame && !has('flame')) || (n.spark && !has('spark'))) return;
       var ins = (r.inputs || []).concat(r.catalysts || []);
       if (!ins.length || !ins.every(function (x) { return hasSub(x.id); })) return;
       var names = (r.inputs || []).map(function (x) { return subName(x.id); });
       var text = names.length === 1 ? 'Sieh dir an, was mit ' + names[0] + ' passiert.' : 'Bringe ' + names.slice(0, -1).join(', ') + ' und ' + names[names.length - 1] + ' zusammen.';
       if (r.catalysts && r.catalysts.length) text += ' Ein wenig ' + subName(r.catalysts[0].id) + ' hilft dabei.';
       if (n.stir) text += ' Rühren nicht vergessen.';
+      if (r.where === 'chamber') text += ' Das geht nur in der Reaktionskammer – mit Zündfunken.';
+      else if (r.where === 'furnace') text += ' Das geht nur im Schmelzofen.';
+      else if (n.flame) text += ' Dazu braucht es die Flamme des Brenners.';
+      else if (n.minTemp) text += ' Dazu braucht es Wärme.';
       out.push(text);
     });
     return out;

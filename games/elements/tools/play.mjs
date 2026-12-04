@@ -13,12 +13,14 @@
 //   --html datei.html            vorhandene Datei statt frischem Build verwenden
 //   --fresh                      (Standard) leerer Speicher; --storage datei.json lädt/speichert localStorage
 //   --allow-errors               Exit-Code 0 trotz Seitenfehlern
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+// Playwright ist global installiert; ESM-Importe sehen NODE_PATH nicht, require schon.
+const { chromium } = createRequire(import.meta.url)('playwright');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);

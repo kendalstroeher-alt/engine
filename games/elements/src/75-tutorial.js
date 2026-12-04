@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   var u = G.u, ui = G.ui, h = ui.h;
-  var STEPS = 5, timer = 0, lastShown = -1, welcomeOpen = false;
+  var STEPS = 5, timer = 0, lastShown = -1, welcomeOpen = false, closeWelcome = null;
 
   function T() { return G.state.tutorial || (G.state.tutorial = { step: 0, done: false, off: false }); }
   function active() { var t = T(); return !t.done && !t.off; }
@@ -113,10 +113,12 @@
     ui.dialog({ node: node, center: true, dismiss: false, buttons: [
       { label: 'Kreativ spielen', value: 'creative' }, { label: 'Tycoon starten', value: 'tycoon', cls: 'primary' }],
       onOpen: function (box, fin) {
+        closeWelcome = fin;
         box.appendChild(h('div', { style: 'text-align:center;margin-top:6px' }, h('button', { class: 'link', type: 'button', text: 'Ohne Einführung starten', onclick: function () { fin('skip'); } })));
       },
     }).then(function (v) {
-      welcomeOpen = false;
+      welcomeOpen = false; closeWelcome = null;
+      if (v === 'loaded') { start(); return; }       // inzwischen wurde ein Spielstand geladen
       var t = T();
       if (v === 'skip') { t.step = 1; return skip(); }
       t.step = 1; dirty();
@@ -135,7 +137,8 @@
     timer = setInterval(check, 450);
   }
   G.on('ui:ready', start);
-  G.on('state:load', start);
+  G.on('state:load', function () { if (welcomeOpen && closeWelcome) closeWelcome('loaded'); else start(); });
+  G.on('cloud:loaded', function () { ui.toast('Spielstand aus deinem Claude-Konto geladen.', { kind: 'good', ms: 3600 }); });
   G.on('contents', function () { if (active()) check(); });
   G.on('sale', function (p) { if (active() && T().step === 4 && p && p.total > 0) go(5); });
   G.on('purchase', function () { if (active() && T().step === 5) go(6); });

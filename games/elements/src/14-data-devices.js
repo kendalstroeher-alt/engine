@@ -30,7 +30,7 @@
       id: 'furnace', name: 'Schmelzofen', kind: 'machine', device: 'furnace',
       w: 140, h: 112, top: { x0: -50, x1: 50, y: -26 },
       holds: 'vessel', switchable: true, contains: true, provides: ['furnace'],
-      desc: 'Glühend heißer Ofen für Legierungen. Hinein passt nur die Porzellanschale.',
+      desc: 'Glühend heißer Ofen für Legierungen. Hinein passt nur die feuerfeste Schale.',
     },
   };
   G.ITEM_TYPES = G.ITEM_TYPES || {};
@@ -38,7 +38,7 @@
 
   var SHOP = [
     { id: 'buy_dish2', name: 'Zweite Schale', cat: 'glas',
-      desc: 'Noch eine Porzellanschale (60 Einheiten) zum Eindampfen und für den Ofen.',
+      desc: 'Noch eine feuerfeste Schale (60 Einheiten) zum Eindampfen und für den Ofen.',
       price: 20, level: 1, max: 2, gives: { item: 'dish60' } },
     { id: 'buy_hotplate', name: 'Heizplatte', cat: 'geraet',
       desc: 'Gefäß daraufstellen und einschalten: Wasser verdampft, Kristalle bleiben zurück. Auch für Karamell und andere Versuche mit Wärme.',
@@ -50,7 +50,7 @@
       desc: 'Verschlossene Kammer mit Zündknopf. Hier dürfen Gase zusammenkommen – zum Beispiel Wasserstoff und Sauerstoff. Bumm!',
       price: 260, level: 3, max: 1, gives: { item: 'chamber' } },
     { id: 'buy_furnace', name: 'Schmelzofen', cat: 'geraet',
-      desc: 'Schmilzt Metalle zu Legierungen zusammen: Bronze, Messing, Stahl und mehr. Die Porzellanschale dient als Tiegel.',
+      desc: 'Schmilzt Metalle zu Legierungen zusammen: Bronze, Messing, Stahl und mehr. Die feuerfeste Schale dient als Tiegel.',
       price: 600, level: 4, max: 1, gives: { item: 'furnace' } },
   ];
   G.SHOP = G.SHOP || [];
