@@ -24,14 +24,14 @@
   }
   var TEXT = [
     null,
-    function () { return { t: 'Wasser einfüllen', p: 'Zieh die <b>Spritzflasche</b> vom Regal über das <b>Becherglas</b> und halte sie dort – das Wasser fließt von selbst. (Oder: Flasche antippen, dann das Glas.)' }; },
-    function () { return { t: 'Salz dazugeben', p: 'Jetzt das <b>Kochsalz</b>: Halte die Salzdose über das Glas, bis ein paar Körner hineingerieselt sind.' }; },
-    function () { return { t: 'Rühren', p: 'Zieh den <b>Glasstab</b> aus der Leiste unten ins Glas und rühre hin und her, bis sich alles gelöst hat. (Oder: Glas antippen → Rühren.)' }; },
-    function () { return { t: 'Verkaufen', p: 'Fertig ist deine <b>Salzlösung</b>! Zieh das Glas auf die <b>Verkaufskiste</b> unten rechts und bestätige den Verkauf.' }; },
+    function () { return { t: 'Wasser einfüllen', p: 'Zieh die <b>Spritzflasche</b> vom Regal über das <b>Becherglas</b> und halte sie dort. Oder: erst die Flasche antippen, dann das Glas.' }; },
+    function () { return { t: 'Salz dazugeben', p: 'Jetzt das <b>Kochsalz</b>: Halte die Dose über das Glas, bis ein paar Körner drin sind.' }; },
+    function () { return { t: 'Rühren', p: 'Zieh den <b>Glasstab</b> von unten ins Glas und rühre, bis sich alles gelöst hat. Oder: Glas antippen, dann „Rühren“.' }; },
+    function () { return { t: 'Verkaufen', p: 'Fertig ist deine <b>Salzlösung</b>! Zieh das Glas auf die <b>Verkaufskiste</b> unten rechts.' }; },
     function () {
       var c = cheapest(), miss = c - G.state.money;
       return { t: 'Etwas Neues kaufen', p: miss > 0 && c < Infinity
-        ? 'Für dein erstes neues Gerät fehlen noch <b>' + u.money(miss) + '</b>. Stell noch eine Portion Salzlösung her und verkaufe sie.'
+        ? 'Für dein erstes neues Stück fehlen noch <b>' + u.money(miss) + '</b>. Stell noch eine Portion Salzlösung her und verkaufe sie.'
         : 'Du hast Geld verdient! Öffne den <b>Laden</b> unten rechts und kauf dir etwas für dein Labor.' };
     },
   ];
@@ -66,10 +66,9 @@
     for (var i = 1; i <= STEPS; i++) dots.appendChild(h('i', { class: i < t.step ? 'done' : i === t.step ? 'on' : '' }));
     c.textContent = '';
     c.appendChild(h('div', { class: 'coach-in', role: 'status' },
-      h('div', { class: 'step' }, h('span', { text: 'Schritt ' + t.step + ' von ' + STEPS + ' · ' + tx.t }), dots),
-      h('p', { html: tx.p }),
-      h('div', { class: 'row' }, h('span', { style: 'flex:1' }),
-        h('button', { class: 'link', type: 'button', text: 'Einführung überspringen', onclick: skip }))));
+      h('div', { class: 'step' }, h('span', { class: 't', text: t.step + ' von ' + STEPS + ' · ' + tx.t }), dots,
+        h('button', { class: 'skip', type: 'button', text: 'Überspringen', 'aria-label': 'Einführung überspringen', onclick: skip })),
+      h('p', { html: tx.p })));
   }
   function go(step) {
     var t = T(); t.step = step; dirty();

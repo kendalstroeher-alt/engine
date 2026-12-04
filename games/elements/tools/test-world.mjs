@@ -121,7 +121,8 @@ export default async ({ page, h, args }) => {
   // ---- 3. Salz dazu -----------------------------------------------------------------
   {
     const from = await h.pos(ids.salt), to = await pourPoint(ids.beaker, -1);
-    await h.drag(from, to, { steps: 16, hold: 620, release: false });
+    await h.drag(from, to, { steps: 16, hold: 0, release: false });
+    for (let n = 0; n < 75 && (await amt(ids.beaker, 'nacl', 'solid')) < 6; n++) await h.sleep(40);   // halten, bis genug Salz gerieselt ist
     await shot('salt');
     await page.mouse.up(); await settle();
     const solid = await amt(ids.beaker, 'nacl', 'solid'), j = await item(ids.salt), k = await item(ids.beaker);

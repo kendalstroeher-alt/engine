@@ -376,15 +376,16 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
 .order .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffc64d, var(--amber-deep)); }
 
 /* ---- Tutorial-Karte ------------------------------------------------------------------ */
-#coach { top: calc(var(--sat) + var(--hud-h) + 18px); left: calc(var(--sal) + 10px); right: calc(var(--sar) + 10px); pointer-events: none; z-index: 6; display: flex; justify-content: center; }
-#coach .coach-in { pointer-events: auto; width: min(100%, 430px); border-radius: 16px; padding: 10px 12px 10px 14px; background: var(--paper); color: var(--ink); box-shadow: 0 8px 22px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(255, 182, 39, .75); animation: toastin .3s ease-out; }
+#coach { top: calc(var(--sat) + var(--hud-h) + 14px); left: calc(var(--sal) + 10px); right: calc(var(--sar) + 10px); pointer-events: none; z-index: 6; display: flex; justify-content: center; }
+#coach .coach-in { pointer-events: none; width: min(100%, 430px); border-radius: 14px; padding: 7px 10px 8px 12px; background: rgba(244, 239, 226, .95); color: var(--ink); box-shadow: 0 8px 22px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(255, 182, 39, .75); animation: toastin .3s ease-out; }
 .coach-in .step { font: 700 17px/1 var(--f-hand); color: var(--amber-deep); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .coach-in .dots { display: inline-flex; gap: 4px; }
 .coach-in .dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(29, 43, 58, .18); }
 .coach-in .dots i.on { background: var(--amber-deep); }
 .coach-in .dots i.done { background: #2f9e77; }
-.coach-in p { margin: 5px 0 0; font-size: 14.5px; }
-.coach-in .row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+.coach-in p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.3; }
+.coach-in .step .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.coach-in .skip { pointer-events: auto; font: 600 12px/1 var(--f-body); color: var(--ink-soft); text-decoration: underline; padding: 6px 2px 6px 8px; margin: -6px 0; }
 #app .link { font: 600 13.5px/1 var(--f-display); color: var(--ink-soft); text-decoration: underline; min-height: 40px; padding: 0 6px; }
 .welcome .logo { display: flex; gap: 4px; justify-content: center; margin: 2px 0 10px; }
 .welcome .logo span { width: 36px; height: 42px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 22px/1 var(--f-display); color: #14222e; position: relative; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .16); }
@@ -408,6 +409,11 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
 .pt-scroll { touch-action: pan-x pan-y; }
 .filters, .tabs { touch-action: pan-x pan-y; }
 #dock .tools { touch-action: pan-x; }
+
+/* Aktionskarte weicht aus, solange etwas gezogen wird */
+#card { transition: opacity .15s ease, transform .15s ease; }
+#card.away { opacity: 0; transform: translateY(14px); pointer-events: none; }
+#card.away * { pointer-events: none; }
 
 
 </style>
@@ -6816,6 +6822,12 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     return [{ id: 'toggle', label: m.on ? 'Ausschalten' : 'Einschalten', icon: 'power', primary: !m.on, run: function () { return M.toggle(m.id); } }];
   }
   function glow(m, dt, rate) { m._glow = u.damp(m._glow || 0, m.on ? 1 : 0, rate || 1.6, dt); }
+  /** Leises Dauergeräusch, solange das Gerät läuft (die Tonschicht blendet es von selbst wieder aus). */
+  function hum(m, dt, vol, pitch) {
+    if (!m.on) return;
+    m._hum = (m._hum || 0) + dt;
+    if (m._hum >= 0.3) { m._hum = 0; G.emit('device:hum', { item: m, loop: 'flame', vol: vol, pitch: pitch }); }
+  }
 
   /* ---- Heizplatte ------------------------------------------------------------ */
   M.register('hotplate', {
@@ -6850,7 +6862,7 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     switchHit: function (m, lx, ly) { return lx > 10 && lx < 58 && ly > -26 && ly < 10; },
     onPlace: function (m) { if (!m.on) hintOnce('bu' + m.id, 'Zünde den Brenner an – tippe auf den Gashahn.'); },
     tick: function (m, dt, guest) {
-      glow(m, dt, 5);
+      glow(m, dt, 5); hum(m, dt, 0.5, 1.15);
       m._ft = ((m._ft || 0) + dt) % 1000;
       var el = m.on && guest && guest.state === 'rest' ? flameElement(guest) : null;
       m._flameCol = el ? el.flame : null;
@@ -6910,7 +6922,7 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     env: function (m) { return m.on ? { device: 'furnace', heating: 1100 } : null; },
     switchHit: function (m, lx, ly) { return lx > 34 && lx < 74 && ly > -40 && ly < 8; },
     onPlace: function (m) { if (!m.on) hintOnce('fu' + m.id, 'Schalte den Ofen ein – Metalle in der Schale schmelzen dann zusammen.'); },
-    tick: function (m, dt) { glow(m, dt, 0.9); },
+    tick: function (m, dt) { glow(m, dt, 0.9); hum(m, dt, 0.4, 0.6); },
     actions: power,
   });
 })(window.G = window.G || {});
@@ -9616,7 +9628,7 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     var inner = h('div', { class: 'card-in' },
       h('div', { class: 'card-head' },
         h('span', { class: 'tape', text: nameOf(item) }),
-        h('span', { class: 'state', text: hasContents && !d.infinite ? d.stateLabel : (T.kind === 'machine' ? (item.on ? 'eingeschaltet' : 'ausgeschaltet') : '') }),
+        h('span', { class: 'state', text: hasContents && !d.infinite ? d.stateLabel : (T.kind === 'machine' ? (T.switchable === false ? 'bereit' : item.on ? 'eingeschaltet' : 'ausgeschaltet') : '') }),
         h('button', { class: 'xbtn', type: 'button', 'aria-label': 'Auswahl aufheben', html: ui.icon('close'), onclick: function () { G.world.select(null); } })));
     if (hasContents) inner.appendChild(contentChips(d));
     else if (T.desc) inner.appendChild(h('div', { class: 'card-note', text: T.desc }));
@@ -9683,7 +9695,17 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     G.on('item:remove', function (p) { var it = itemFrom(p); if (cardItem && it && it.id === cardItem.id) { cardItem = null; renderCard(); } });
     G.on('contents', function (p) { var it = itemFrom(p); if (cardItem && it && it.id === cardItem.id) scheduleCard(); });
     G.on('machine:toggle', function () { if (cardItem) renderCard(); });
-    G.on('item:grab', function () { if (ui.picking) { ui.picking = null; if (cardItem) renderCard(); } });
+    G.on('item:grab', function () {
+      if (ui.picking) { ui.picking = null; if (cardItem) renderCard(); }
+      // Beim Ziehen die Karte ausblenden: Verkaufskiste und Ausguss darunter bleiben sichtbar.
+      var card = $('card');
+      if (!card || card.classList.contains('away')) return;
+      card.classList.add('away');
+      var iv = setInterval(function () {
+        if (G.world.holding && G.world.holding()) return;
+        clearInterval(iv); card.classList.remove('away');
+      }, 140);
+    });
     G.on('money', function (p) { setMoney(G.state.money, p && p.delta); refreshLevel(); });
     G.on('level', function (p) {
       refreshLevel();
@@ -10439,14 +10461,14 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
   }
   var TEXT = [
     null,
-    function () { return { t: 'Wasser einfüllen', p: 'Zieh die <b>Spritzflasche</b> vom Regal über das <b>Becherglas</b> und halte sie dort – das Wasser fließt von selbst. (Oder: Flasche antippen, dann das Glas.)' }; },
-    function () { return { t: 'Salz dazugeben', p: 'Jetzt das <b>Kochsalz</b>: Halte die Salzdose über das Glas, bis ein paar Körner hineingerieselt sind.' }; },
-    function () { return { t: 'Rühren', p: 'Zieh den <b>Glasstab</b> aus der Leiste unten ins Glas und rühre hin und her, bis sich alles gelöst hat. (Oder: Glas antippen → Rühren.)' }; },
-    function () { return { t: 'Verkaufen', p: 'Fertig ist deine <b>Salzlösung</b>! Zieh das Glas auf die <b>Verkaufskiste</b> unten rechts und bestätige den Verkauf.' }; },
+    function () { return { t: 'Wasser einfüllen', p: 'Zieh die <b>Spritzflasche</b> vom Regal über das <b>Becherglas</b> und halte sie dort. Oder: erst die Flasche antippen, dann das Glas.' }; },
+    function () { return { t: 'Salz dazugeben', p: 'Jetzt das <b>Kochsalz</b>: Halte die Dose über das Glas, bis ein paar Körner drin sind.' }; },
+    function () { return { t: 'Rühren', p: 'Zieh den <b>Glasstab</b> von unten ins Glas und rühre, bis sich alles gelöst hat. Oder: Glas antippen, dann „Rühren“.' }; },
+    function () { return { t: 'Verkaufen', p: 'Fertig ist deine <b>Salzlösung</b>! Zieh das Glas auf die <b>Verkaufskiste</b> unten rechts.' }; },
     function () {
       var c = cheapest(), miss = c - G.state.money;
       return { t: 'Etwas Neues kaufen', p: miss > 0 && c < Infinity
-        ? 'Für dein erstes neues Gerät fehlen noch <b>' + u.money(miss) + '</b>. Stell noch eine Portion Salzlösung her und verkaufe sie.'
+        ? 'Für dein erstes neues Stück fehlen noch <b>' + u.money(miss) + '</b>. Stell noch eine Portion Salzlösung her und verkaufe sie.'
         : 'Du hast Geld verdient! Öffne den <b>Laden</b> unten rechts und kauf dir etwas für dein Labor.' };
     },
   ];
@@ -10481,10 +10503,9 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     for (var i = 1; i <= STEPS; i++) dots.appendChild(h('i', { class: i < t.step ? 'done' : i === t.step ? 'on' : '' }));
     c.textContent = '';
     c.appendChild(h('div', { class: 'coach-in', role: 'status' },
-      h('div', { class: 'step' }, h('span', { text: 'Schritt ' + t.step + ' von ' + STEPS + ' · ' + tx.t }), dots),
-      h('p', { html: tx.p }),
-      h('div', { class: 'row' }, h('span', { style: 'flex:1' }),
-        h('button', { class: 'link', type: 'button', text: 'Einführung überspringen', onclick: skip }))));
+      h('div', { class: 'step' }, h('span', { class: 't', text: t.step + ' von ' + STEPS + ' · ' + tx.t }), dots,
+        h('button', { class: 'skip', type: 'button', text: 'Überspringen', 'aria-label': 'Einführung überspringen', onclick: skip })),
+      h('p', { html: tx.p })));
   }
   function go(step) {
     var t = T(); t.step = step; dirty();
@@ -11759,6 +11780,8 @@ table.lines small { display: block; color: var(--ink-soft); font-size: 12px; }
     G.on('full', nope); G.on('hint', onHint);
     G.on('ui:tap', onTap); G.on('sheet:open', onOpen); G.on('sheet:close', onClose);
     G.on('machine:toggle', onToggle); G.on('item:remove', onRemove);
+    G.on('spark', function () { play1('pop', 0.6, 1.7, 0, 0); });
+    G.on('device:hum', function (p) { if (ctx && p && LOOP[p.loop]) drive(p.loop, p.vol || 0.5, p.pitch || 1, 520); });
     G.on('settings', onSettings); G.on('boot', onReset); G.on('state:load', onReset); G.on('mode', onReset); G.on('tidy', onReset);
     readSettings();
     return true;

@@ -1174,6 +1174,8 @@
     G.on('full', nope); G.on('hint', onHint);
     G.on('ui:tap', onTap); G.on('sheet:open', onOpen); G.on('sheet:close', onClose);
     G.on('machine:toggle', onToggle); G.on('item:remove', onRemove);
+    G.on('spark', function () { play1('pop', 0.6, 1.7, 0, 0); });
+    G.on('device:hum', function (p) { if (ctx && p && LOOP[p.loop]) drive(p.loop, p.vol || 0.5, p.pitch || 1, 520); });
     G.on('settings', onSettings); G.on('boot', onReset); G.on('state:load', onReset); G.on('mode', onReset); G.on('tidy', onReset);
     readSettings();
     return true;

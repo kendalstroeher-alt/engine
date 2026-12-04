@@ -21,6 +21,12 @@
     return [{ id: 'toggle', label: m.on ? 'Ausschalten' : 'Einschalten', icon: 'power', primary: !m.on, run: function () { return M.toggle(m.id); } }];
   }
   function glow(m, dt, rate) { m._glow = u.damp(m._glow || 0, m.on ? 1 : 0, rate || 1.6, dt); }
+  /** Leises Dauergeräusch, solange das Gerät läuft (die Tonschicht blendet es von selbst wieder aus). */
+  function hum(m, dt, vol, pitch) {
+    if (!m.on) return;
+    m._hum = (m._hum || 0) + dt;
+    if (m._hum >= 0.3) { m._hum = 0; G.emit('device:hum', { item: m, loop: 'flame', vol: vol, pitch: pitch }); }
+  }
 
   /* ---- Heizplatte ------------------------------------------------------------ */
   M.register('hotplate', {
@@ -55,7 +61,7 @@
     switchHit: function (m, lx, ly) { return lx > 10 && lx < 58 && ly > -26 && ly < 10; },
     onPlace: function (m) { if (!m.on) hintOnce('bu' + m.id, 'Zünde den Brenner an – tippe auf den Gashahn.'); },
     tick: function (m, dt, guest) {
-      glow(m, dt, 5);
+      glow(m, dt, 5); hum(m, dt, 0.5, 1.15);
       m._ft = ((m._ft || 0) + dt) % 1000;
       var el = m.on && guest && guest.state === 'rest' ? flameElement(guest) : null;
       m._flameCol = el ? el.flame : null;
@@ -115,7 +121,7 @@
     env: function (m) { return m.on ? { device: 'furnace', heating: 1100 } : null; },
     switchHit: function (m, lx, ly) { return lx > 34 && lx < 74 && ly > -40 && ly < 8; },
     onPlace: function (m) { if (!m.on) hintOnce('fu' + m.id, 'Schalte den Ofen ein – Metalle in der Schale schmelzen dann zusammen.'); },
-    tick: function (m, dt) { glow(m, dt, 0.9); },
+    tick: function (m, dt) { glow(m, dt, 0.9); hum(m, dt, 0.4, 0.6); },
     actions: power,
   });
 })(window.G = window.G || {});
